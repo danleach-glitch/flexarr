@@ -1,1 +1,1 @@
-The first Flexarr app for Android phones and tablets.
+Flexarr for Android phones, tablets, Android TV and Google TV: watch and listen to your own films, TV, music, podcasts and audiobooks from your Flexarr server. Downloads for offline, Chromecast, Android Auto, and on the TV frame-rate matching, HDR and lossless surround.
