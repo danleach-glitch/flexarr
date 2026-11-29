@@ -91,7 +91,7 @@ The apps talk only to your server. The full details are in the [privacy policy](
 
 ### Is there an Apple TV app on the App Store?
 
-Not yet: it's with Apple for review. The iPhone and iPad app is [on the App Store](https://apps.apple.com/app/flexarr/id6826618084). Until the Apple TV app joins it, you can install it on your own Apple TV from a Mac with Xcode. See [Apple TV with Xcode](apple-tv-xcode.md).
+Yes. Flexarr is [on the App Store](https://apps.apple.com/app/flexarr/id6826618084) for Apple TV, iPhone and iPad, free. On the Apple TV, search for **Flexarr** in the App Store. If you'd rather build it yourself, see [Apple TV with Xcode](apple-tv-xcode.md).
 
 ### Is there an Android app?
 

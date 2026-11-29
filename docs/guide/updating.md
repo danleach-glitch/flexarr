@@ -116,7 +116,7 @@ You'll find them in **Settings › Backup & restore**. If an update goes wrong, 
 ## Keeping the apps up to date
 
 - **iPhone and iPad:** the App Store updates Flexarr like any other app. To update by hand, open the App Store, tap your picture, and pull down to refresh the list of updates.
-- **Apple TV:** until it's on the App Store, check out the latest release and run `make apple-install` again. See [Install the Apple TV app with Xcode](apple-tv-xcode.md#updating-the-app).
+- **Apple TV:** the App Store updates Flexarr by itself, as long as **Settings › Apps › Automatically Update Apps** is on. If you installed it from Xcode, check out the latest release and run `make apple-install` again. See [Install the Apple TV app with Xcode](apple-tv-xcode.md#updating-the-app).
 - **Web:** the web app comes with the server, so it's up to date as soon as the server is. Reload any open tabs.
 
 It's best to keep the server and the apps roughly in step. When a release adds something to both, the app's side of it only works once the server has it too.

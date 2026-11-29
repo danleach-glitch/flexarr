@@ -4,6 +4,10 @@ What's changed in Flexarr, newest first. Changes not yet in a version are under 
 
 ## Unreleased
 
+### Apple TV
+
+- The Apple TV app is on the App Store, on the same page as the iPhone and iPad app. The setup guide's **Watch on all your devices** step links to it, and flexarr.io and the guide no longer send you to Xcode to install it.
+
 ### Home and browsing
 
 - **Newest shows** now lists shows by the day they first aired, newest first. Before, shows from the same year came in alphabetical order, so a show from April could sit near the front for months. The same goes for sorting a library or a smart collection by year: titles from the same year now come newest first.
@@ -1225,7 +1229,7 @@ What's changed in Flexarr, newest first. Changes not yet in a version are under 
 - From the remote you can also change the TV's soundtrack, subtitles and speed, and its dialogue boost, night mode and speakers. Below are the season's other episodes: tap one to play it on the TV.
 - **Continue on iPhone** stops the film or episode on the TV and carries on from the same moment on the phone. The TV goes back to the title's page and says **Now playing on iPhone**.
 - While the remote is following a TV, the phone shows what's playing on the Lock Screen and in the Dynamic Island (with Flexarr's mark), with back 10 seconds, play/pause and forward 10. Tap it to open the remote. It keeps up while the phone is locked, as long as notifications are on for your server. The title and picture never leave your server: only play/pause and the time pass through Flexarr's notification service.
-- The bar and the remote follow the TVs playing for the profile chosen on the phone: Claire's film on the bedroom TV doesn't show on Dan's phone. With more than one of yours playing, switch between them at the top of the remote. For menus and volume, use the Remote in Control Centre as before.
+- The bar and the remote follow the TVs playing for the profile chosen on the phone: a film someone else is watching on the bedroom TV doesn't show on your phone. With more than one of yours playing, switch between them at the top of the remote. For menus and volume, use the Remote in Control Centre as before.
 - **Stop** offers **Undo** for a few seconds. The **×** on the bar hides it until that TV plays a different show or film, without stopping anything.
 
 ### Siri

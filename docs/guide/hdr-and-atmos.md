@@ -5,9 +5,6 @@ description: How Flexarr gets HDR10, HLG, Dolby Vision, Atmos and lossless surro
 
 If you have a 4K HDR television and a soundbar or receiver, you want the picture and sound to arrive as they are in the file. Flexarr is built to do that on Apple TV and Android TV, without converting anything. This page explains what reaches your TV, and the few settings on the TV box itself that make the difference.
 
-> **Note**
-> The Apple TV app isn't on the App Store yet. Until it is, you can [install it from Xcode](apple-tv-xcode.md).
-
 ## Set up the Apple TV first
 
 These are Apple's own settings, in the Apple TV's **Settings › Video and Audio**. They matter more than anything in Flexarr.

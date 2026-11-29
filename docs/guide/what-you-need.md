@@ -65,8 +65,7 @@ Some features don't need any of them: podcasts are built in, [Live TV](live-tv.m
 
 ## The apps
 
-- **iPhone and iPad**: [on the App Store](https://apps.apple.com/app/flexarr/id6826618084).
-- **Apple TV**: coming soon to the App Store. Until then you can [install it from Xcode](apple-tv-xcode.md).
+- **Apple TV, iPhone and iPad**: [on the App Store](https://apps.apple.com/app/flexarr/id6826618084), one app for all three.
 - **Web**: built into the server. Open the server's address in any browser.
 
 Android and Android TV apps are on the way: see [flexarr.io/apps](https://flexarr.io/apps).

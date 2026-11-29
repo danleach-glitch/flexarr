@@ -35,7 +35,7 @@ If Safari on the same phone is already signed in to Flexarr, **Approve in Safari
 
 ## Apple TV
 
-The Apple TV app isn't on the App Store yet. Until it is, [install it with Xcode](apple-tv-xcode.md).
+Get the app [from the App Store](https://apps.apple.com/app/flexarr/id6826618084): it's the same app as on iPhone and iPad, so search for **Flexarr** in the App Store on the Apple TV.
 
 1. Open Flexarr on the Apple TV. It lists **Servers on your network**; choose yours.
 2. The TV shows **Connect this Apple TV** and a code.

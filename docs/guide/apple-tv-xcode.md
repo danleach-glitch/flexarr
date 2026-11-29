@@ -1,11 +1,9 @@
 ---
 title: Install the Apple TV app with Xcode
-description: Build the Flexarr Apple TV app from source and install it on your own Apple TV with a Mac and Xcode, until it arrives on the App Store.
+description: Build the Flexarr Apple TV app from source and install it on your own Apple TV with a Mac and Xcode.
 ---
 
-The Flexarr Apple TV app is coming to the App Store. Until it's there, you can build it yourself and install it on your own Apple TV with a Mac. It takes about half an hour the first time, most of it downloading Xcode.
-
-If you only want Flexarr on an iPhone or iPad, you don't need any of this: that app is [on the App Store](https://apps.apple.com/app/flexarr/id6826618084).
+The Flexarr Apple TV app is [on the App Store](https://apps.apple.com/app/flexarr/id6826618084), and that's the easiest way to get it: you don't need any of this page. It's here for people who want to build the app themselves from source and install it on their own Apple TV with a Mac. It takes about half an hour the first time, most of it downloading Xcode.
 
 ## What you need
 
