@@ -13,7 +13,6 @@ Sizes are rough: **S** a day or two, **M** about a week, **L** several weeks.
 | Apple TV on the App Store | With Apple for review. Until then, [install it from Xcode](https://flexarr.io/guide/apple-tv-xcode) | 🚧 |
 | The Mac app on the App Store | It [downloads from flexarr.io](https://flexarr.io/apps) now; the App Store copy follows the Apple TV app | 🚧 |
 | Flexarr Server for Mac | The server and web app as a menu bar app for the Mac App Store | 🚧 |
-| Android on Google Play | Phones, tablets, Android TV and Google TV, with Chromecast and Android Auto. In a closed test on Google Play. [#49](https://github.com/danleach-glitch/flexarr/discussions/49) | 🚧 |
 | Flexarr in your language | Translated apps, a language per profile. Every app and the web are ready for translation; the languages come next. M, then ongoing. [#126](https://github.com/danleach-glitch/flexarr/discussions/126) | 🕐 1 |
 | TrueHD Atmos with height channels | Object audio kept for receivers that decode it. Android TV already sends TrueHD as it is. M. [#45](https://github.com/danleach-glitch/flexarr/discussions/45) | 🕐 2 |
 | Multiview | Up to four live channels at once. M. [#38](https://github.com/danleach-glitch/flexarr/discussions/38) | 🕐 3 |
@@ -36,7 +35,7 @@ Sizes are rough: **S** a day or two, **M** about a week, **L** several weeks.
 | Audiobooks | A library of books from your folders: chapters, series, authors and narrators, speed per book, smart rewind, sleep timer, bookmarks, author photos and biographies, offline listening on iPhone and Android, CarPlay and Android Auto, and the Apple TV. An import from Audiobookshelf next. [Plan](audiobooks.md) | ✅ |
 | Live TV | Dispatcharr sources, guide, favourites, pause and rewind, recording and series recording | ✅ |
 | Apple apps | Apple TV, iPhone, iPad and Mac with Flexarr's own player, profiles, Top Shelf with title logos, downloads and offline mode, Picture in Picture and AirPlay; the iPhone and iPad app on the App Store, the Mac app as a download | ✅ |
-| Android apps | Phones, tablets, Android TV and Google TV: downloads, podcasts and audiobooks, Chromecast, Android Auto, Google TV's Continue watching, frame-rate matching and lossless surround | ✅ |
+| Android apps | Phones, tablets, Android TV and Google TV, on Google Play: downloads, podcasts and audiobooks, Chromecast, Android Auto, Google TV's Continue watching, frame-rate matching and lossless surround | ✅ |
 | Control | Siri and Shortcuts (play, shuffle, on another device), play on another device, the iPhone as an Apple TV remote with Lock Screen controls, an MCP server for assistants, [Home Assistant](https://github.com/danleach-glitch/flexarr-home-assistant) (media players and playback triggers) | ✅ |
 | Profiles and access | Per-person history and settings, PINs and an admin PIN, kids profiles with age ratings and child lock, a sign-in per device, Bonjour and code pairing, Tailscale with automatic fallback, family invites to watch from afar with Tailscale built into the apps, a name for your server | ✅ |
 | Tracking | [Trakt](https://trakt.tv): history both ways, scrobbling, watchlist sync, Trakt lists in Collections and picks on Discover | ✅ |

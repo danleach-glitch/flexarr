@@ -1,13 +1,13 @@
 ---
 title: Connect your devices
-description: Connect an iPhone, iPad, Apple TV, Mac or another browser to your Flexarr server with a short code, and manage the devices signed in to it.
+description: Connect an iPhone, iPad, Apple TV, Mac, Android phone or tablet, Android TV or another browser to your Flexarr server with a short code, and manage the devices signed in to it.
 ---
 
-Every device signs in to your server with a code. The device shows the code, and you allow it: on an iPhone that's already signed in to Flexarr as the main profile, which asks you by itself, or on the computer where you [set up Flexarr](first-setup.md). Each device then gets a sign-in of its own, which you can rename or sign out at any time.
+Every device signs in to your server with a code. The device shows the code, and you allow it: on a phone that's already signed in to Flexarr as the main profile, which asks you by itself, or on the computer where you [set up Flexarr](first-setup.md). Each device then gets a sign-in of its own, which you can rename or sign out at any time.
 
 ## Allow it from your phone
 
-When a device asks to connect, every iPhone signed in as the main profile asks **Connect “Living room”?**, with the device's code. Check the code matches the one on the device's screen and tap **Allow**. If settings are locked, **Allow** asks for the admin PIN first. If the device isn't yours, tap **Don't allow**: the device says **Not allowed**, and asks again only if someone there chooses **Try again**.
+When a device asks to connect, every iPhone and Android phone signed in as the main profile asks **Connect “Living room”?**, with the device's code. Check the code matches the one on the device's screen and tap **Allow**. If settings are locked, **Allow** asks for the admin PIN first. If the device isn't yours, tap **Don't allow**: the device says **Not allowed**, and asks again only if someone there chooses **Try again**.
 
 The phone asks while Flexarr is open on it. When it isn't, a notification says the device wants to connect, if notifications are turned on for that phone. Tap it to get the same question in the app, or press and hold it: **Allow** opens the app to allow it there, and **Don't allow** answers without opening it (the phone asks to be unlocked first). The web app asks too, when it's open on the main profile.
 
@@ -51,6 +51,26 @@ The Flexarr app for the Mac plays from your server the way the iPad app does: yo
 2. Under **Servers on your network**, choose your server (a server on the same Mac is listed too).
 3. Allow the code it shows from your phone, or in **Settings › Security › Connect a device** in a browser, as for an iPhone.
 
+## Android phones and tablets
+
+Get the app [from Google Play](https://play.google.com/store/apps/details?id=com.danleach.flexarr). It's for Android 8 or later.
+
+1. Open Flexarr. Under **Servers on your network**, choose your server.
+2. The app shows **Connect this device** with a code.
+3. On another phone signed in to Flexarr, tap **Allow** when it asks, checking the code matches. Or, on your computer, go to **Settings › Security › Connect a device**, type in the code, then choose **Continue** and **Allow**.
+
+The app moves on by itself a moment later. If the phone's browser is already signed in to Flexarr, **Approve in the browser instead** opens the approval page there.
+
+## Android TV and Google TV
+
+The same app, [from Google Play](https://play.google.com/store/apps/details?id=com.danleach.flexarr), runs on TVs and streaming sticks with Google TV or Android TV. Search for Flexarr in the TV's own store, or install it from Google Play in a browser and choose the TV.
+
+1. Open Flexarr on the TV. It lists **Servers on your network**; choose yours.
+2. The TV shows **Connect this TV** and a code.
+3. On your phone, tap **Allow** when it asks, checking the code matches. Or, on your computer, go to **Settings › Security › Connect a device**, type in the code, then choose **Continue** and **Allow**.
+
+The TV also shows a QR code, for a phone that's already signed in to Flexarr in its browser.
+
 > **Note** A code lasts as long as the device keeps showing it. If you go back and choose the server again, the device gets a new code.
 
 ## Other browsers
@@ -92,6 +112,7 @@ The announcement uses UDP port **5353** (mDNS). A firewall on the server needs t
 Every app has **Enter an address instead** under the list of servers.
 
 - **iPhone and iPad:** type the server's address, such as `http://192.168.1.20:8383`, and choose **Connect**. You get a code to approve, as above. Away from home, **Connecting from outside your home? Use an API key** asks for the [API key](first-setup.md#the-api-key) instead.
+- **Android phones, tablets and TVs:** the same as iPhone: type the address and choose **Connect** to get a code, or **Connecting from outside your home? Use an API key** away from home.
 - **Apple TV:** the same as iPhone: type the address and choose **Connect** to get a code, or **Connecting from outside your home? Use an API key** away from home.
 
 Use the server's IP address and port. You'll find the IP address in your router's list of devices, or on the server itself.

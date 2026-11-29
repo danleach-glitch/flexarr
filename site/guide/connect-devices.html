@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Connect your devices · Flexarr guide</title>
-  <meta name="description" content="Connect an iPhone, iPad, Apple TV, Mac or another browser to your Flexarr server with a short code, and manage the devices signed in to it.">
+  <meta name="description" content="Connect an iPhone, iPad, Apple TV, Mac, Android phone or tablet, Android TV or another browser to your Flexarr server with a short code, and manage the devices signed in to it.">
   <meta name="theme-color" content="#1b1720">
   <meta name="color-scheme" content="dark">
   <meta name="apple-itunes-app" content="app-id=6826618084">
@@ -12,7 +12,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta property="og:title" content="Connect your devices · Flexarr guide">
-  <meta property="og:description" content="Connect an iPhone, iPad, Apple TV, Mac or another browser to your Flexarr server with a short code, and manage the devices signed in to it.">
+  <meta property="og:description" content="Connect an iPhone, iPad, Apple TV, Mac, Android phone or tablet, Android TV or another browser to your Flexarr server with a short code, and manage the devices signed in to it.">
   <meta property="og:image" content="https://flexarr.io/shots/og.jpg">
   <meta property="og:url" content="https://flexarr.io/guide/connect-devices">
   <meta name="twitter:card" content="summary_large_image">
@@ -118,8 +118,8 @@
       <article>
         <p class="crumbs"><a href="/guide">Guide</a> <span aria-hidden="true">›</span> Getting started</p>
         <h1>Connect your devices</h1>
-        <p class="lede">Connect an iPhone, iPad, Apple TV, Mac or another browser to your Flexarr server with a short code, and manage the devices signed in to it.</p>
-        <p class="meta">7 min read</p>
+        <p class="lede">Connect an iPhone, iPad, Apple TV, Mac, Android phone or tablet, Android TV or another browser to your Flexarr server with a short code, and manage the devices signed in to it.</p>
+        <p class="meta">8 min read</p>
         <nav class="toc" aria-label="On this page">
           <p>On this page</p>
           <ol>
@@ -127,6 +127,8 @@
             <li><a href="#iphone-and-ipad">iPhone and iPad</a></li>
             <li><a href="#apple-tv">Apple TV</a></li>
             <li><a href="#mac">Mac</a></li>
+            <li><a href="#android-phones-and-tablets">Android phones and tablets</a></li>
+            <li><a href="#android-tv-and-google-tv">Android TV and Google TV</a></li>
             <li><a href="#other-browsers">Other browsers</a></li>
             <li><a href="#who-can-approve-a-device">Who can approve a device</a></li>
             <li><a href="#if-the-app-can-t-find-your-server">If the app can&#39;t find your server</a></li>
@@ -135,9 +137,9 @@
           </ol>
         </nav>
         <div class="prose">
-<p>Every device signs in to your server with a code. The device shows the code, and you allow it: on an iPhone that&#39;s already signed in to Flexarr as the main profile, which asks you by itself, or on the computer where you <a href="/guide/first-setup">set up Flexarr</a>. Each device then gets a sign-in of its own, which you can rename or sign out at any time.</p>
+<p>Every device signs in to your server with a code. The device shows the code, and you allow it: on a phone that&#39;s already signed in to Flexarr as the main profile, which asks you by itself, or on the computer where you <a href="/guide/first-setup">set up Flexarr</a>. Each device then gets a sign-in of its own, which you can rename or sign out at any time.</p>
 <h2 id="allow-it-from-your-phone"><a class="anchor" href="#allow-it-from-your-phone" aria-hidden="true" tabindex="-1">#</a>Allow it from your phone</h2>
-<p>When a device asks to connect, every iPhone signed in as the main profile asks <strong>Connect “Living room”?</strong>, with the device&#39;s code. Check the code matches the one on the device&#39;s screen and tap <strong>Allow</strong>. If settings are locked, <strong>Allow</strong> asks for the admin PIN first. If the device isn&#39;t yours, tap <strong>Don&#39;t allow</strong>: the device says <strong>Not allowed</strong>, and asks again only if someone there chooses <strong>Try again</strong>.</p>
+<p>When a device asks to connect, every iPhone and Android phone signed in as the main profile asks <strong>Connect “Living room”?</strong>, with the device&#39;s code. Check the code matches the one on the device&#39;s screen and tap <strong>Allow</strong>. If settings are locked, <strong>Allow</strong> asks for the admin PIN first. If the device isn&#39;t yours, tap <strong>Don&#39;t allow</strong>: the device says <strong>Not allowed</strong>, and asks again only if someone there chooses <strong>Try again</strong>.</p>
 <p>The phone asks while Flexarr is open on it. When it isn&#39;t, a notification says the device wants to connect, if notifications are turned on for that phone. Tap it to get the same question in the app, or press and hold it: <strong>Allow</strong> opens the app to allow it there, and <strong>Don&#39;t allow</strong> answers without opening it (the phone asks to be unlocked first). The web app asks too, when it&#39;s open on the main profile.</p>
 <p>To see every device waiting, open <strong>Settings</strong> in the app, or <strong>Settings › Security › Connect a device</strong> on the web. Each one has <strong>Allow</strong> and <strong>Don&#39;t allow</strong>.</p>
 <p>Turned a device away by mistake? Choose <strong>Try again</strong> on the device, and allow it this time. (An app from before version 0.56 shows a new code by itself instead; you aren&#39;t asked about that one, but it&#39;s listed in Settings as turned away, with <strong>Allow</strong>.)</p>
@@ -169,6 +171,22 @@
 <li>Under <strong>Servers on your network</strong>, choose your server (a server on the same Mac is listed too).</li>
 <li>Allow the code it shows from your phone, or in <strong>Settings › Security › Connect a device</strong> in a browser, as for an iPhone.</li>
 </ol>
+<h2 id="android-phones-and-tablets"><a class="anchor" href="#android-phones-and-tablets" aria-hidden="true" tabindex="-1">#</a>Android phones and tablets</h2>
+<p>Get the app <a href="https://play.google.com/store/apps/details?id=com.danleach.flexarr" rel="noopener">from Google Play</a>. It&#39;s for Android 8 or later.</p>
+<ol>
+<li>Open Flexarr. Under <strong>Servers on your network</strong>, choose your server.</li>
+<li>The app shows <strong>Connect this device</strong> with a code.</li>
+<li>On another phone signed in to Flexarr, tap <strong>Allow</strong> when it asks, checking the code matches. Or, on your computer, go to <strong>Settings › Security › Connect a device</strong>, type in the code, then choose <strong>Continue</strong> and <strong>Allow</strong>.</li>
+</ol>
+<p>The app moves on by itself a moment later. If the phone&#39;s browser is already signed in to Flexarr, <strong>Approve in the browser instead</strong> opens the approval page there.</p>
+<h2 id="android-tv-and-google-tv"><a class="anchor" href="#android-tv-and-google-tv" aria-hidden="true" tabindex="-1">#</a>Android TV and Google TV</h2>
+<p>The same app, <a href="https://play.google.com/store/apps/details?id=com.danleach.flexarr" rel="noopener">from Google Play</a>, runs on TVs and streaming sticks with Google TV or Android TV. Search for Flexarr in the TV&#39;s own store, or install it from Google Play in a browser and choose the TV.</p>
+<ol>
+<li>Open Flexarr on the TV. It lists <strong>Servers on your network</strong>; choose yours.</li>
+<li>The TV shows <strong>Connect this TV</strong> and a code.</li>
+<li>On your phone, tap <strong>Allow</strong> when it asks, checking the code matches. Or, on your computer, go to <strong>Settings › Security › Connect a device</strong>, type in the code, then choose <strong>Continue</strong> and <strong>Allow</strong>.</li>
+</ol>
+<p>The TV also shows a QR code, for a phone that&#39;s already signed in to Flexarr in its browser.</p>
 <blockquote class="callout note"><p><strong>Note</strong> A code lasts as long as the device keeps showing it. If you go back and choose the server again, the device gets a new code.</p>
 </blockquote>
 <h2 id="other-browsers"><a class="anchor" href="#other-browsers" aria-hidden="true" tabindex="-1">#</a>Other browsers</h2>
@@ -192,6 +210,7 @@
 <p>Every app has <strong>Enter an address instead</strong> under the list of servers.</p>
 <ul>
 <li><strong>iPhone and iPad:</strong> type the server&#39;s address, such as <code>http://192.168.1.20:8383</code>, and choose <strong>Connect</strong>. You get a code to approve, as above. Away from home, <strong>Connecting from outside your home? Use an API key</strong> asks for the <a href="/guide/first-setup#the-api-key">API key</a> instead.</li>
+<li><strong>Android phones, tablets and TVs:</strong> the same as iPhone: type the address and choose <strong>Connect</strong> to get a code, or <strong>Connecting from outside your home? Use an API key</strong> away from home.</li>
 <li><strong>Apple TV:</strong> the same as iPhone: type the address and choose <strong>Connect</strong> to get a code, or <strong>Connecting from outside your home? Use an API key</strong> away from home.</li>
 </ul>
 <p>Use the server&#39;s IP address and port. You&#39;ll find the IP address in your router&#39;s list of devices, or on the server itself.</p>

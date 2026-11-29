@@ -95,7 +95,7 @@ Not yet: it's with Apple for review. The iPhone and iPad app is [on the App Stor
 
 ### Is there an Android app?
 
-Android and Android TV apps are on the way: see [flexarr.io/apps](https://flexarr.io/apps). Until then, the web app works in your phone's browser.
+Yes: one app for Android phones, tablets, Android TV and Google TV, [on Google Play](https://play.google.com/store/apps/details?id=com.danleach.flexarr). See [Connect your devices](connect-devices.md#android-phones-and-tablets).
 
 ### Is there a Mac app?
 

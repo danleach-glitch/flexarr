@@ -133,6 +133,18 @@ goes to GitHub Discussions.
 2. Create the closed test (`alpha` track), add the testers, and upload to it: `make android-upload TRACK=alpha`.
 3. After 14 days with 12 opted in, apply for production in the Dashboard. Google asks a few questions about the test.
 
+The closed test ran on 0.62.1 from 5 November 2026; by 29 November the Dashboard ticked all three criteria, and App
+content and Policy status had nothing outstanding. Google answers an application in about 7 days.
+
+## Going to production
+
+1. Once production access is granted, put the newest release's bundle on the closed test
+   (`make android-upload TRACK=alpha` from its tag), then in Play Console › Test and release › Production › Create
+   release, *Add from library* that build and roll it out by hand (the service account can't release to production).
+   A staged rollout, 20% first, is the cautious choice.
+2. When the listing is live, land the branch that moves Android to available: `site/apps.json` (then `make apps`),
+   the guide's Android sections (`make guide`), `site/why.html`, the roadmap and the changelog.
+
 The closed test isn't advertised on flexarr.io (the maintainer's choice): `site/apps.json` moves Android to available
 once it reaches production.
 

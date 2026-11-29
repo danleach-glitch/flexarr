@@ -87,20 +87,26 @@
       "kind": "player",
       "name": "Android phone and tablet",
       "icon": "android",
-      "status": "development",
-      "summary": "A native app for Android phones and tablets, with downloads for offline and podcasts.",
-      "note": "Until then, the web player works in your phone's browser.",
-      "links": []
+      "status": "available",
+      "version": "0.67.2",
+      "summary": "Downloads for offline, podcasts and audiobooks, Chromecast, Android Auto and “Hey Google”.",
+      "links": [
+        { "label": "Google Play", "href": "https://play.google.com/store/apps/details?id=com.danleach.flexarr", "store": "google" },
+        { "label": "Guide", "href": "/guide/connect-devices#android-phones-and-tablets" }
+      ]
     },
     {
       "id": "android-tv",
       "kind": "player",
       "name": "Android TV and Google TV",
       "icon": "android",
-      "status": "development",
-      "summary": "Flexarr on the big screen, for TVs and streaming sticks with Google TV or Android TV.",
-      "note": "Built on the Android app, and laid out like the Apple TV app.",
-      "links": []
+      "status": "available",
+      "version": "0.67.2",
+      "summary": "Flexarr on the big screen, for TVs and streaming sticks with Google TV or Android TV: frame-rate matching, HDR and lossless surround, and Continue watching on the Google TV home screen.",
+      "links": [
+        { "label": "Google Play", "href": "https://play.google.com/store/apps/details?id=com.danleach.flexarr", "store": "google" },
+        { "label": "Guide", "href": "/guide/connect-devices#android-tv-and-google-tv" }
+      ]
     }
   ]
 }

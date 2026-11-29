@@ -4,6 +4,10 @@ What's changed in Flexarr, newest first. Changes not yet in a version are under 
 
 ## Unreleased
 
+### Android
+
+- The Flexarr app for Android phones, tablets, Android TV and Google TV is [on Google Play](https://play.google.com/store/apps/details?id=com.danleach.flexarr): downloads for offline, podcasts and audiobooks, Chromecast, Android Auto and “Hey Google”, and on the TV frame-rate matching, HDR and lossless surround. See [Connect your devices](https://flexarr.io/guide/connect-devices#android-phones-and-tablets).
+
 ### Home and browsing
 
 - **Newest shows** now lists shows by the day they first aired, newest first. Before, shows from the same year came in alphabetical order, so a show from April could sit near the front for months. The same goes for sorting a library or a smart collection by year: titles from the same year now come newest first.

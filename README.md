@@ -132,9 +132,9 @@ flowchart LR
 | **Server for Mac** | ✅ Available | 0.57.0 | [Mac App Store](https://apps.apple.com/app/flexarr-server/id6827844952) · [Guide](https://flexarr.io/guide/install-macos) |
 | **iPhone and iPad** | ✅ Available | 0.57.0 | [App Store](https://apps.apple.com/app/flexarr/id6826618084) · [Guide](https://flexarr.io/guide/connect-devices#iphone-and-ipad) |
 | **Mac** | ✅ Available | 0.62.1 | [Download for Mac](https://github.com/danleach-glitch/flexarr/releases/latest/download/Flexarr.dmg) · [Guide](https://flexarr.io/guide/connect-devices#mac) |
+| **Android phone and tablet** | ✅ Available | 0.67.2 | [Google Play](https://play.google.com/store/apps/details?id=com.danleach.flexarr) · [Guide](https://flexarr.io/guide/connect-devices#android-phones-and-tablets) |
+| **Android TV and Google TV** | ✅ Available | 0.67.2 | [Google Play](https://play.google.com/store/apps/details?id=com.danleach.flexarr) · [Guide](https://flexarr.io/guide/connect-devices#android-tv-and-google-tv) |
 | **Apple TV** | 🟡 Coming soon | 0.57.0 | <sub>With Apple for review. Can't wait?</sub><br>[Install it from Xcode](https://flexarr.io/guide/apple-tv-xcode) · [Guide](https://flexarr.io/guide/connect-devices#apple-tv) |
-| **Android phone and tablet** | 🛠️ In development |  | <sub>Until then, the web player works in your phone's browser.</sub> |
-| **Android TV and Google TV** | 🛠️ In development |  | <sub>Built on the Android app, and laid out like the Apple TV app.</sub> |
 | **Home Assistant** | ✅ Available | 0.1.1 | [Get it on GitHub](https://github.com/danleach-glitch/flexarr-home-assistant) · [Guide](https://flexarr.io/guide/home-assistant) |
 <!-- apps:end -->
 
