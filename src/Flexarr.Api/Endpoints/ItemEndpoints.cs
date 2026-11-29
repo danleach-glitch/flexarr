@@ -61,7 +61,7 @@ public static class ItemEndpoints
             var ordered = sort switch
             {
                 "added" => query.OrderByDescending(i => i.AddedAt),
-                "year" => query.OrderByDescending(i => i.Year).ThenBy(i => i.SortTitle),
+                "year" => query.OrderByDescending(i => i.Year).ThenByDescending(i => i.ReleaseDate).ThenBy(i => i.SortTitle),
                 "rating" => query.OrderByDescending(i => i.CommunityRating).ThenBy(i => i.SortTitle),
                 "runtime" => query.OrderBy(i => i.RuntimeMinutes).ThenBy(i => i.SortTitle),
                 _ => query.OrderBy(i => i.SortTitle).ThenBy(i => i.Year),
@@ -104,7 +104,7 @@ public static class ItemEndpoints
             var ordered = sort switch
             {
                 "added" => query.NewestArrivalsFirst(),
-                "year" => query.OrderByDescending(i => i.Year).ThenBy(i => i.SortTitle),
+                "year" => query.OrderByDescending(i => i.Year).ThenByDescending(i => i.ReleaseDate).ThenBy(i => i.SortTitle),
                 _ => query.OrderBy(i => i.SortTitle).ThenBy(i => i.Year),
             };
             var items = await ordered.Skip(Math.Max(skip ?? 0, 0)).Take(Math.Clamp(take ?? 100, 1, MaxPageSize)).Summaries(profile.Id).ToListAsync(ct);

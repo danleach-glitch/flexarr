@@ -4,6 +4,10 @@ What's changed in Flexarr, newest first. Changes not yet in a version are under 
 
 ## Unreleased
 
+### Home and browsing
+
+- **Newest shows** now lists shows by the day they first aired, newest first. Before, shows from the same year came in alphabetical order, so a show from April could sit near the front for months. The same goes for sorting a library or a smart collection by year: titles from the same year now come newest first.
+
 ### Sonarr, Radarr and the other apps
 
 - **Open in Sonarr**, **Open in Radarr** and **Needs attention** links on Coming soon now open in every setup: in a browser that reached Flexarr at its Tailscale address, where they ended in "This site can't provide a secure connection", and with Flexarr in Docker, where Sonarr set up by its container name (`http://sonarr:8989`) gave a link nothing outside Docker could open. The same goes for the open icons in Settings › Connections and, on iPhone and iPad, Open in Sonarr on Home's Coming soon.
