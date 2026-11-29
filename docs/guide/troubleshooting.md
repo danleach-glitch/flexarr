@@ -112,7 +112,7 @@ More in [HDR and Dolby Atmos](hdr-and-atmos.md).
 
 ### The Apple TV app stopped opening after 7 days
 
-The Apple TV app is with Apple for review. Until it's on the App Store, it installs from Xcode. With a free Apple ID, Apple only lets apps installed that way run for 7 days. Run the install command again to refresh it:
+This only happens to a copy you built and installed from Xcode; the [App Store](https://apps.apple.com/app/flexarr/id6826618084) app doesn't expire. With a free Apple ID, Apple only lets apps installed that way run for 7 days. Run the install command again to refresh it:
 
 ```bash
 make apple-install TEAM=<your team id> BUNDLE_ID=com.yourname.flexarr.tv

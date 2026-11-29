@@ -129,10 +129,10 @@ flowchart LR
 | App | Status | Version | Get it |
 | --- | --- | --- | --- |
 | **Server + Web Player**<br><sub>Docker · Synology · Unraid · Linux · Windows · Mac</sub> | ✅ Available | 0.67.2 | [Set up your server](https://flexarr.io/#setup) · [What's new](https://github.com/danleach-glitch/flexarr/releases) |
-| **Server for Mac** | ✅ Available | 0.57.0 | [Mac App Store](https://apps.apple.com/app/flexarr-server/id6827844952) · [Guide](https://flexarr.io/guide/install-macos) |
-| **iPhone and iPad** | ✅ Available | 0.57.0 | [App Store](https://apps.apple.com/app/flexarr/id6826618084) · [Guide](https://flexarr.io/guide/connect-devices#iphone-and-ipad) |
-| **Mac** | ✅ Available | 0.62.1 | [Download for Mac](https://github.com/danleach-glitch/flexarr/releases/latest/download/Flexarr.dmg) · [Guide](https://flexarr.io/guide/connect-devices#mac) |
-| **Apple TV** | 🟡 Coming soon | 0.57.0 | <sub>With Apple for review. Can't wait?</sub><br>[Install it from Xcode](https://flexarr.io/guide/apple-tv-xcode) · [Guide](https://flexarr.io/guide/connect-devices#apple-tv) |
+| **Server for Mac** | ✅ Available | 0.66.0 | [Mac App Store](https://apps.apple.com/app/flexarr-server/id6827844952) · [Guide](https://flexarr.io/guide/install-macos) |
+| **iPhone and iPad** | ✅ Available | 0.67.1 | [App Store](https://apps.apple.com/app/flexarr/id6826618084) · [Guide](https://flexarr.io/guide/connect-devices#iphone-and-ipad) |
+| **Apple TV** | ✅ Available | 0.67.1 | [App Store](https://apps.apple.com/app/flexarr/id6826618084) · [Guide](https://flexarr.io/guide/connect-devices#apple-tv) |
+| **Mac** | ✅ Available | 0.67.2 | [Download for Mac](https://github.com/danleach-glitch/flexarr/releases/latest/download/Flexarr.dmg) · [Guide](https://flexarr.io/guide/connect-devices#mac) |
 | **Android phone and tablet** | 🛠️ In development |  | <sub>Until then, the web player works in your phone's browser.</sub> |
 | **Android TV and Google TV** | 🛠️ In development |  | <sub>Built on the Android app, and laid out like the Apple TV app.</sub> |
 | **Home Assistant** | ✅ Available | 0.1.1 | [Get it on GitHub](https://github.com/danleach-glitch/flexarr-home-assistant) · [Guide](https://flexarr.io/guide/home-assistant) |

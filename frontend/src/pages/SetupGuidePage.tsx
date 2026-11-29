@@ -714,7 +714,7 @@ function ProfilesStep({ nav }: { nav: StepNav }) {
 
 const deviceApps: { id: string; name: () => string; icon: ReactNode; href?: string }[] = [
   { id: 'apple-phone', name: () => t('iPhone and iPad'), icon: <Phone />, href: 'https://apps.apple.com/app/flexarr/id6826618084' },
-  { id: 'apple-tv', name: () => 'Apple TV', icon: <Tv /> },
+  { id: 'apple-tv', name: () => 'Apple TV', icon: <Tv />, href: 'https://apps.apple.com/app/flexarr/id6826618084' },
   { id: 'android-phone', name: () => t('Android phone and tablet'), icon: <Phone /> },
   { id: 'android-tv', name: () => t('Android TV, Google TV and Fire TV'), icon: <Tv /> },
 ]
