@@ -381,7 +381,7 @@ public static partial class DiscoveryEndpoints
             if (On("released"))
             {
                 rows.Add(new HomeRowDto("released", movies ? Loc.T("Newest releases") : Loc.T("Newest shows"), "poster",
-                    await topLevel.Where(i => i.Year != null).OrderByDescending(i => i.Year).ThenByDescending(i => i.Popularity).Take(RowSize).Summaries(me).ToListAsync(ct), $"{all}&sort=year"));
+                    await topLevel.Where(i => i.Year != null).OrderByDescending(i => i.Year).ThenByDescending(i => i.ReleaseDate).ThenByDescending(i => i.Popularity).Take(RowSize).Summaries(me).ToListAsync(ct), $"{all}&sort=year"));
             }
 
             if (On("gems") && movies)

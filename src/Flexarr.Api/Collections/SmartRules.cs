@@ -127,7 +127,7 @@ public sealed record SmartRules(
         {
             "added" => q.OrderByDescending(i => copies.Where(m => m.Id == i.Id || (i.LinkGroupId != null && m.LinkGroupId == i.LinkGroupId))
                 .SelectMany(m => m.Children).SelectMany(s => s.Children).Max(e => (DateTime?)e.AddedAt) ?? i.AddedAt),
-            "year" => q.OrderByDescending(i => i.Year),
+            "year" => q.OrderByDescending(i => i.Year).ThenByDescending(i => i.ReleaseDate),
             "title" => q.OrderBy(i => i.SortTitle),
             "popularity" => q.OrderByDescending(i => i.Popularity),
             _ => q.OrderByDescending(i => i.CommunityRating + (i.CriticRating == null ? 0 : (i.CriticRating.Value - 70) / 50.0)),
