@@ -698,6 +698,7 @@ struct ComingSoonRow: View {
 }
 
 private struct ComingSoonCard: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     let item: UpcomingItem
@@ -752,6 +753,8 @@ private struct ComingSoonCard: View {
                 Text(UpcomingDay.detail(item))
                     .font(.caption)
                     .foregroundStyle(Color.usher)
+                    // At the largest sizes "S1E1–E7, 7 episodes" would lose its count to the ellipsis.
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
             }
             .lineLimit(1)
             .frame(width: width, alignment: .leading)

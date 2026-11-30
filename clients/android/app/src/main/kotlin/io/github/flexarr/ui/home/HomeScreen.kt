@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -470,7 +471,8 @@ private fun ComingSoonRow(items: List<UpcomingItem>, downloading: Int) {
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(item.cardTitle, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             color = Flexarr.screen.copy(alpha = 0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(item.cardDetail, fontSize = 12.sp, color = Flexarr.usher, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // At the largest text sizes "S1E1–E7, 7 episodes" would lose its count to the ellipsis.
+                        Text(item.cardDetail, fontSize = 12.sp, color = Flexarr.usher, maxLines = if (LocalDensity.current.fontScale >= 1.5f) 2 else 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
