@@ -357,6 +357,10 @@ export interface UpcomingItem {
   source?: string | null
   /** Its page in that app's web UI. */
   manageUrl?: string | null
+  /** On Home's Coming soon row, a show's episodes on one day come as the first of them: how many. Absent from servers before 0.69. */
+  episodeCount?: number | null
+  lastSeasonNumber?: number | null
+  lastEpisodeNumber?: number | null
 }
 
 export interface Download {

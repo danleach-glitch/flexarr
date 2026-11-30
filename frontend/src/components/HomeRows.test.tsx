@@ -29,6 +29,11 @@ describe("A library Browse's Coming soon row", () => {
     expect(screen.getByRole('link', { name: /Coming soon/ })).toHaveAttribute('href', '/upcoming')
   })
 
+  it("shows a show's episodes on one day as one card, with the range", () => {
+    rows([{ ...dune, id: 'sonarr-Sonarr-1', kind: 'Episode', title: 'Pilot', seriesTitle: 'Trinity', seasonNumber: 1, episodeNumber: 1, episodeCount: 7, lastSeasonNumber: 1, lastEpisodeNumber: 7 }])
+    expect(screen.getByText('S1E1–E7, 7 episodes')).toBeInTheDocument()
+  })
+
   it('is left out with nothing on its way', () => {
     rows()
     expect(screen.queryByText('Coming soon')).not.toBeInTheDocument()
