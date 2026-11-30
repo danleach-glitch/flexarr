@@ -42,7 +42,15 @@ public sealed record UpcomingDto(
     int? TmdbId = null,
     int? EpisodeCount = null,
     int? LastSeasonNumber = null,
-    int? LastEpisodeNumber = null);
+    int? LastEpisodeNumber = null)
+{
+    /// <summary>
+    /// The show's own wide artwork, for a card standing for several of its episodes (episode 1's still would speak
+    /// for one of them). Never sent: it becomes <see cref="Still"/> on such a card.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ShowArt { get; init; }
+}
 
 /// <param name="Source">The Sonarr or Radarr instance it's in, by name.</param>
 /// <param name="ManageUrl">That instance's queue, where a stuck download is sorted out.</param>
@@ -141,6 +149,7 @@ public static class UpcomingEndpoints
         {
             Date = episodes.Min(e => e.Date),
             Download = Downloading(episodes),
+            Still = first.ShowArt ?? first.Still,
             EpisodeCount = episodes.Count,
             LastSeasonNumber = last.SeasonNumber,
             LastEpisodeNumber = last.EpisodeNumber,
@@ -257,7 +266,10 @@ public static class UpcomingEndpoints
                     Remote(show?.Images.FirstOrDefault(i => i.CoverType == "poster")?.RemoteUrl),
                     Remote(episode.Images.FirstOrDefault(i => i.CoverType == "screenshot")?.RemoteUrl ?? show?.Images.FirstOrDefault(i => i.CoverType == "fanart")?.RemoteUrl),
                     itemId, episode.HasFile, download, sonarr.Name,
-                    show?.TitleSlug is { } slug ? links.Open(sonarr.BaseUrl, sonarr.WebUrl, $"series/{slug}") : null), show?.Path));
+                    show?.TitleSlug is { } slug ? links.Open(sonarr.BaseUrl, sonarr.WebUrl, $"series/{slug}") : null)
+                {
+                    ShowArt = Remote(show?.Images.FirstOrDefault(i => i.CoverType == "fanart")?.RemoteUrl),
+                }, show?.Path));
             }
         }
 

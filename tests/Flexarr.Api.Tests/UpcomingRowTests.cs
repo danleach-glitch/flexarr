@@ -97,4 +97,21 @@ public class UpcomingRowTests
         Assert.Equal(2, row.Count);
         Assert.All(row, u => Assert.Null(u.EpisodeCount));
     }
+
+    [Fact]
+    public void AGroupShowsTheShowsArt_NotTheFirstEpisodesStill()
+    {
+        var drop = Now.AddDays(1);
+        var episodes = Enumerable.Range(1, 3).Select(e => Episode("Trinity", 1, e, drop) with { Still = $"still-{e}.jpg", ShowArt = "fanart.jpg" });
+
+        Assert.Equal("fanart.jpg", Assert.Single(episodes.ForRow(Now)).Still);
+        Assert.Equal("still-1.jpg", Assert.Single(new[] { Episode("Solo", 1, 1, drop) with { Still = "still-1.jpg", ShowArt = "fanart.jpg" } }.ForRow(Now)).Still);
+    }
+
+    [Fact]
+    public void ShowArt_IsNeverSent()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(Episode("Trinity", 1, 1, Now) with { ShowArt = "fanart.jpg" });
+        Assert.DoesNotContain("fanart.jpg", json, StringComparison.Ordinal);
+    }
 }
