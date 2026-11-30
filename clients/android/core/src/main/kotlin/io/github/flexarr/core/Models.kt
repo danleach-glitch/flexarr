@@ -507,6 +507,13 @@ data class UpcomingItem(
     val overview: String? = null,
     /** It's downloaded and ready to watch. */
     val available: Boolean? = null,
+    /**
+     * On Home's Coming soon row, a show's episodes on one day come as the first of them: how many, and the last one's
+     * season and number. Absent from servers before 0.69, and for a single episode.
+     */
+    val episodeCount: Int? = null,
+    val lastSeasonNumber: Int? = null,
+    val lastEpisodeNumber: Int? = null,
 )
 
 /** How far a download of something coming has got, 0 to 1. */
@@ -516,11 +523,24 @@ data class UpcomingDownload(val progress: Double)
 /** The card's title: the show or the film. */
 val UpcomingItem.cardTitle: String get() = seriesTitle ?: title
 
-/** The card's second line: the episode ("S1E3 Title") or how a movie comes out ("In cinemas"). */
+/**
+ * The card's second line: the episode ("S1E3 Title"), a show's episodes on one day ("S1E1–E7, 7 episodes", or
+ * "7 episodes" across seasons) or how a movie comes out ("In cinemas").
+ */
 val UpcomingItem.cardDetail: String
-    get() = when (kind) {
-        MediaKind.Episode -> "$code $title"
-        else -> `when`
+    get() {
+        if (kind != MediaKind.Episode) return `when`
+        val count = episodeCount ?: 1
+        if (count < 2) return "$code $title"
+        return if (lastSeasonNumber == seasonNumber) {
+            t(
+                "S{season}E{episode}–E{last}, {count, plural, one {# episode} other {# episodes}}",
+                "season" to (seasonNumber ?: 0).toString(), "episode" to (episodeNumber ?: 0).toString(),
+                "last" to (lastEpisodeNumber ?: 0).toString(), "count" to count,
+            )
+        } else {
+            t("{count, plural, one {# episode} other {# episodes}}", "count" to count)
+        }
     }
 
 /** When it comes, in a word: "Tonight", "Tomorrow", "Friday" within a week, otherwise "Fri 7 Nov", as on the web. */

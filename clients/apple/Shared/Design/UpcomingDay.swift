@@ -26,12 +26,15 @@ enum UpcomingDay {
         }
     }
 
-    /// The card's second line: the episode ("S1E3 Title") or how a movie comes out ("In cinemas").
+    /// The card's second line: the episode ("S1E3 Title"), a show's episodes on one day ("S1E1–E7, 7 episodes", or
+    /// "7 episodes" across seasons) or how a movie comes out ("In cinemas").
     static func detail(_ item: UpcomingItem) -> String {
-        switch item.kind {
-        case .episode: t("{code} {title}", ["code": code(item), "title": item.title])
-        default: item.when
-        }
+        guard item.kind == .episode else { return item.when }
+        guard let count = item.episodeCount, count > 1 else { return t("{code} {title}", ["code": code(item), "title": item.title]) }
+        return item.lastSeasonNumber == item.seasonNumber
+            ? t("S{season}E{episode}–E{end}, {count, plural, one {# episode} other {# episodes}}",
+                ["season": String(item.seasonNumber ?? 0), "episode": String(item.episodeNumber ?? 0), "end": String(item.lastEpisodeNumber ?? 0), "count": count])
+            : t("{count, plural, one {# episode} other {# episodes}}", ["count": count])
     }
 
     /// The card's title: the show or the film.
