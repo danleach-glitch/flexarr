@@ -34,9 +34,10 @@ enum UpcomingDay {
         return together(item, count: count, lastSeason: item.lastSeasonNumber, lastEpisode: item.lastEpisodeNumber)
     }
 
-    /// A show's episodes out together, from `first` on: "S1E1–E7, 7 episodes", or "9 episodes" across seasons.
+    /// A show's episodes out together, from `first` on: "S1E1–E7, 7 episodes", or "9 episodes" when they span seasons
+    /// or skip some (E1, E3 and E7 aren't "E1–E7").
     static func together(_ first: UpcomingItem, count: Int, lastSeason: Int?, lastEpisode: Int?) -> String {
-        lastSeason == first.seasonNumber
+        lastSeason == first.seasonNumber && (lastEpisode ?? 0) - (first.episodeNumber ?? 0) + 1 == count
             ? t(Words.episodeRange, ["season": String(first.seasonNumber ?? 0), "episode": String(first.episodeNumber ?? 0), "last": String(lastEpisode ?? 0), "count": count])
             : t("{count, plural, one {# episode} other {# episodes}}", ["count": count])
     }

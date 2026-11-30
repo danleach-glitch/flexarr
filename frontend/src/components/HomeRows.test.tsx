@@ -34,6 +34,11 @@ describe("A library Browse's Coming soon row", () => {
     expect(screen.getByText('S1E1–E7, 7 episodes')).toBeInTheDocument()
   })
 
+  it('says just how many when the episodes skip some', () => {
+    rows([{ ...dune, id: 'sonarr-Sonarr-1', kind: 'Episode', title: 'Pilot', seriesTitle: 'Trinity', seasonNumber: 1, episodeNumber: 1, episodeCount: 5, lastSeasonNumber: 1, lastEpisodeNumber: 7 }])
+    expect(screen.getByText('5 episodes')).toBeInTheDocument()
+  })
+
   it('is left out with nothing on its way', () => {
     rows()
     expect(screen.queryByText('Coming soon')).not.toBeInTheDocument()

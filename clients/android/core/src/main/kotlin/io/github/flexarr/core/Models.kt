@@ -535,9 +535,12 @@ val UpcomingItem.cardDetail: String
         return episodesTogether(this, count, lastSeasonNumber, lastEpisodeNumber)
     }
 
-/** A show's episodes out together, from [first] on: "S1E1–E7, 7 episodes", or "9 episodes" across seasons. */
+/**
+ * A show's episodes out together, from [first] on: "S1E1–E7, 7 episodes", or "9 episodes" when they span seasons or
+ * skip some (E1, E3 and E7 aren't "E1–E7").
+ */
 fun episodesTogether(first: UpcomingItem, count: Int, lastSeason: Int?, lastEpisode: Int?): String =
-    if (lastSeason == first.seasonNumber) {
+    if (lastSeason == first.seasonNumber && (lastEpisode ?: 0) - (first.episodeNumber ?: 0) + 1 == count) {
         t(
             Words.episodeRange,
             "season" to (first.seasonNumber ?: 0).toString(), "episode" to (first.episodeNumber ?: 0).toString(),
