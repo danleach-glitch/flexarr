@@ -19,7 +19,7 @@ public class UpcomingRowTests
         var drop = Now.AddDays(1);
         var upcoming = Enumerable.Range(1, 7).Select(e => Episode("Trinity", 1, e, drop)).Append(Film("Dune", drop.AddHours(1))).ToList();
 
-        var row = upcoming.ForRow(Now, TimeZoneInfo.Utc);
+        var row = upcoming.ForRow(Now);
 
         Assert.Equal(2, row.Count);
         var trinity = row[0];
@@ -30,7 +30,7 @@ public class UpcomingRowTests
     [Fact]
     public void AWeeklyShow_KeepsACardEachWeek()
     {
-        var row = new[] { Episode("Slow Horses", 5, 1, Now.AddDays(1)), Episode("Slow Horses", 5, 2, Now.AddDays(8)) }.ForRow(Now, TimeZoneInfo.Utc);
+        var row = new[] { Episode("Slow Horses", 5, 1, Now.AddDays(1)), Episode("Slow Horses", 5, 2, Now.AddDays(8)) }.ForRow(Now);
 
         Assert.Equal(2, row.Count);
         Assert.All(row, u => Assert.Null(u.EpisodeCount));
@@ -42,7 +42,7 @@ public class UpcomingRowTests
         var upcoming = Enumerable.Range(1, 10).Select(e => Episode("Trinity", 1, e, Now.AddHours(2)))
             .Concat(Enumerable.Range(1, 20).Select(i => Film($"Film {i}", Now.AddDays(2).AddMinutes(i))));
 
-        var row = upcoming.ForRow(Now, TimeZoneInfo.Utc);
+        var row = upcoming.ForRow(Now);
 
         Assert.Equal(16, row.Count);
         Assert.Equal(10, row[0].EpisodeCount);
@@ -57,7 +57,7 @@ public class UpcomingRowTests
             Episode("Trinity", 1, 1, Now.AddHours(-1), available: true),
             Episode("Trinity", 1, 2, Now.AddHours(-1)),
             Episode("Old", 1, 1, Now.AddDays(-1)),
-        }.ForRow(Now, TimeZoneInfo.Utc);
+        }.ForRow(Now);
 
         var only = Assert.Single(row);
         Assert.Equal(2, only.EpisodeNumber);
@@ -71,9 +71,20 @@ public class UpcomingRowTests
         var upcoming = Enumerable.Range(1, 4).Select(e => Episode("Trinity", 1, e, drop)).ToList();
         upcoming[2] = upcoming[2] with { Download = new DownloadStateDto(0.8, "10m", "downloading") };
 
-        var trinity = Assert.Single(upcoming.ForRow(Now, TimeZoneInfo.Utc));
+        var trinity = Assert.Single(upcoming.ForRow(Now));
 
         Assert.Equal(0.2, trinity.Download?.Progress);
-        Assert.Null(Assert.Single(new[] { Episode("Quiet", 1, 1, drop), Episode("Quiet", 1, 2, drop) }.ForRow(Now, TimeZoneInfo.Utc)).Download);
+        Assert.Null(Assert.Single(new[] { Episode("Quiet", 1, 1, drop), Episode("Quiet", 1, 2, drop) }.ForRow(Now)).Download);
+    }
+
+    [Fact]
+    public void EpisodesEitherSideOfMidnight_StayTogether_ButADailyShowGetsACardADay()
+    {
+        var late = new DateTime(2026, 12, 1, 23, 30, 0, DateTimeKind.Utc);
+        var pair = new[] { Episode("Trinity", 1, 1, late), Episode("Trinity", 1, 2, late.AddHours(1)) }.ForRow(Now);
+        Assert.Equal(2, Assert.Single(pair).EpisodeCount);
+
+        var daily = Enumerable.Range(0, 3).Select(d => Episode("Tonight Show", 12, d + 1, late.AddDays(d))).ForRow(Now);
+        Assert.Equal(3, daily.Count);
     }
 }

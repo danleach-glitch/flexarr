@@ -88,16 +88,20 @@ public static class UpcomingEndpoints
         return profile.IsMainProfile ? upcoming : [.. upcoming.Select(u => u with { ManageUrl = null })];
     }
 
+    /// <summary>How far after a show's first episode in a group another still joins it: the same evening or day.</summary>
+    private static readonly TimeSpan SameDay = TimeSpan.FromHours(12);
+
     /// <summary>
-    /// A row's worth of what's coming: not yet in, from 12 hours ago on, and a show's episodes on the same day (in
-    /// the server's time zone) as one entry, so a season dropping at once takes one place rather than the whole row.
+    /// A row's worth of what's coming: not yet in, from 12 hours ago on, and a show's episodes within 12 hours of
+    /// each other's first as one entry, so a season dropping at once takes one place rather than the whole row. By
+    /// time apart, not by calendar day, so no time zone decides it: two episodes either side of midnight stay
+    /// together wherever the server and the viewer are, and a show out every day still gets a card a day.
     /// </summary>
-    public static List<UpcomingDto> ForRow(this IEnumerable<UpcomingDto> upcoming, DateTime now, TimeZoneInfo zone, int count = 16)
+    public static List<UpcomingDto> ForRow(this IEnumerable<UpcomingDto> upcoming, DateTime now, int count = 16)
     {
         ArgumentNullException.ThrowIfNull(upcoming);
-        ArgumentNullException.ThrowIfNull(zone);
         var groups = new List<List<UpcomingDto>>();
-        var byKey = new Dictionary<(string Series, DateOnly Day), List<UpcomingDto>>();
+        var open = new Dictionary<string, List<UpcomingDto>>(StringComparer.Ordinal);
         foreach (var u in upcoming.Where(u => !u.Available && u.Date >= now.AddHours(-12)).OrderBy(u => u.Date))
         {
             if (u.Kind != MediaKind.Episode || u.SeriesTitle is null)
@@ -106,14 +110,13 @@ public static class UpcomingEndpoints
                 continue;
             }
 
-            var key = (u.SeriesTitle, DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(u.Date, DateTimeKind.Utc), zone)));
-            if (byKey.TryGetValue(key, out var group))
+            if (open.TryGetValue(u.SeriesTitle, out var group) && u.Date - group[0].Date <= SameDay)
             {
                 group.Add(u);
             }
             else
             {
-                byKey[key] = group = [u];
+                open[u.SeriesTitle] = group = [u];
                 groups.Add(group);
             }
         }
@@ -121,7 +124,7 @@ public static class UpcomingEndpoints
         return [.. groups.Take(count).Select(Together)];
     }
 
-    /// <summary>A show's episodes on one day as the first of them, saying how many and up to which.</summary>
+    /// <summary>A show's episodes out together as the first of them, saying how many and up to which.</summary>
     private static UpcomingDto Together(List<UpcomingDto> episodes)
     {
         if (episodes.Count < 2)
