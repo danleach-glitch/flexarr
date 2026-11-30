@@ -63,4 +63,17 @@ public class UpcomingRowTests
         Assert.Equal(2, only.EpisodeNumber);
         Assert.Null(only.EpisodeCount);
     }
+
+    [Fact]
+    public void AGroupsDownload_IsHowFarTheWholeGroupHasGot()
+    {
+        var drop = Now.AddDays(1);
+        var upcoming = Enumerable.Range(1, 4).Select(e => Episode("Trinity", 1, e, drop)).ToList();
+        upcoming[2] = upcoming[2] with { Download = new DownloadStateDto(0.8, "10m", "downloading") };
+
+        var trinity = Assert.Single(upcoming.ForRow(Now, TimeZoneInfo.Utc));
+
+        Assert.Equal(0.2, trinity.Download?.Progress);
+        Assert.Null(Assert.Single(new[] { Episode("Quiet", 1, 1, drop), Episode("Quiet", 1, 2, drop) }.ForRow(Now, TimeZoneInfo.Utc)).Download);
+    }
 }

@@ -134,12 +134,21 @@ public static class UpcomingEndpoints
         return first with
         {
             Date = episodes.Min(e => e.Date),
-            Download = first.Download ?? ordered.Select(e => e.Download).FirstOrDefault(d => d is not null),
+            Download = Downloading(episodes),
             EpisodeCount = episodes.Count,
             LastSeasonNumber = last.SeasonNumber,
             LastEpisodeNumber = last.EpisodeNumber,
         };
     }
+
+    /// <summary>
+    /// The group's download as a whole: how far all its episodes have got together (one not started counts as
+    /// none), so one episode's 90% doesn't stand for the season. None while none of them is downloading.
+    /// </summary>
+    private static DownloadStateDto? Downloading(List<UpcomingDto> episodes) =>
+        episodes.Any(e => e.Download is not null)
+            ? new DownloadStateDto(Math.Round(episodes.Average(e => e.Download?.Progress ?? 0), 3), null, null)
+            : null;
 
     /// <param name="links">Where the browser asking opens Sonarr and Radarr.</param>
     public static async Task<List<UpcomingDto>> UpcomingAsync(int days, FlexarrOptions options, ArrClient arr, IMemoryCache? cache, FlexarrDbContext db, AppLinks links, CancellationToken ct) =>
