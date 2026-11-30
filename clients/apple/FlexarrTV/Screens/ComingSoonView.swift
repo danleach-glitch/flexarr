@@ -73,7 +73,7 @@ struct UpcomingCard: View {
 
     var body: some View {
         if UpcomingDay.hasAction(item) {
-            ArtworkButton(ambient: .silver, accessibilityText: "\(UpcomingDay.title(item)), \(UpcomingDay.label(item.date))") {
+            ArtworkButton(ambient: .silver, accessibilityText: "\(UpcomingDay.title(item)), \(detail ?? UpcomingDay.detail(item)), \(UpcomingDay.label(item.date))") {
                 open()
             } artwork: {
                 artwork
