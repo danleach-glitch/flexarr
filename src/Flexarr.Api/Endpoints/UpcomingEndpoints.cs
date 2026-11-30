@@ -18,6 +18,10 @@ namespace Flexarr.Api.Endpoints;
 public sealed record DownloadStateDto(double Progress, string? TimeLeft, string? Status);
 
 /// <summary>Something Sonarr or Radarr expects soon: an episode airing or a film being released.</summary>
+/// <param name="EpisodeCount">On Home and a library's Coming soon row, a show's episodes on the same day (a season
+/// dropping at once) travel as one, the first of them: how many there are. Absent for a single episode.</param>
+/// <param name="LastSeasonNumber">The last of those episodes' season.</param>
+/// <param name="LastEpisodeNumber">The last of those episodes' number.</param>
 public sealed record UpcomingDto(
     string Id,
     MediaKind Kind,
@@ -35,7 +39,10 @@ public sealed record UpcomingDto(
     DownloadStateDto? Download,
     string? Source = null,
     string? ManageUrl = null,
-    int? TmdbId = null);
+    int? TmdbId = null,
+    int? EpisodeCount = null,
+    int? LastSeasonNumber = null,
+    int? LastEpisodeNumber = null);
 
 /// <param name="Source">The Sonarr or Radarr instance it's in, by name.</param>
 /// <param name="ManageUrl">That instance's queue, where a stuck download is sorted out.</param>
@@ -79,6 +86,59 @@ public static class UpcomingEndpoints
         ArgumentNullException.ThrowIfNull(upcoming);
         ArgumentNullException.ThrowIfNull(profile);
         return profile.IsMainProfile ? upcoming : [.. upcoming.Select(u => u with { ManageUrl = null })];
+    }
+
+    /// <summary>
+    /// A row's worth of what's coming: not yet in, from 12 hours ago on, and a show's episodes on the same day (in
+    /// the server's time zone) as one entry, so a season dropping at once takes one place rather than the whole row.
+    /// </summary>
+    public static List<UpcomingDto> ForRow(this IEnumerable<UpcomingDto> upcoming, DateTime now, TimeZoneInfo zone, int count = 16)
+    {
+        ArgumentNullException.ThrowIfNull(upcoming);
+        ArgumentNullException.ThrowIfNull(zone);
+        var groups = new List<List<UpcomingDto>>();
+        var byKey = new Dictionary<(string Series, DateOnly Day), List<UpcomingDto>>();
+        foreach (var u in upcoming.Where(u => !u.Available && u.Date >= now.AddHours(-12)).OrderBy(u => u.Date))
+        {
+            if (u.Kind != MediaKind.Episode || u.SeriesTitle is null)
+            {
+                groups.Add([u]);
+                continue;
+            }
+
+            var key = (u.SeriesTitle, DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(u.Date, DateTimeKind.Utc), zone)));
+            if (byKey.TryGetValue(key, out var group))
+            {
+                group.Add(u);
+            }
+            else
+            {
+                byKey[key] = group = [u];
+                groups.Add(group);
+            }
+        }
+
+        return [.. groups.Take(count).Select(Together)];
+    }
+
+    /// <summary>A show's episodes on one day as the first of them, saying how many and up to which.</summary>
+    private static UpcomingDto Together(List<UpcomingDto> episodes)
+    {
+        if (episodes.Count < 2)
+        {
+            return episodes[0];
+        }
+
+        var ordered = episodes.OrderBy(e => e.SeasonNumber).ThenBy(e => e.EpisodeNumber).ToList();
+        var (first, last) = (ordered[0], ordered[^1]);
+        return first with
+        {
+            Date = episodes.Min(e => e.Date),
+            Download = first.Download ?? ordered.Select(e => e.Download).FirstOrDefault(d => d is not null),
+            EpisodeCount = episodes.Count,
+            LastSeasonNumber = last.SeasonNumber,
+            LastEpisodeNumber = last.EpisodeNumber,
+        };
     }
 
     /// <param name="links">Where the browser asking opens Sonarr and Radarr.</param>
