@@ -87,4 +87,14 @@ public class UpcomingRowTests
         var daily = Enumerable.Range(0, 3).Select(d => Episode("Tonight Show", 12, d + 1, late.AddDays(d))).ForRow(Now);
         Assert.Equal(3, daily.Count);
     }
+
+    [Fact]
+    public void TwoShowsWithOneTitle_StayApart()
+    {
+        var drop = Now.AddDays(1);
+        var row = new[] { Episode("Ghosts", 1, 1, drop) with { Poster = "us.jpg" }, Episode("Ghosts", 3, 4, drop) with { Poster = "uk.jpg" } }.ForRow(Now);
+
+        Assert.Equal(2, row.Count);
+        Assert.All(row, u => Assert.Null(u.EpisodeCount));
+    }
 }

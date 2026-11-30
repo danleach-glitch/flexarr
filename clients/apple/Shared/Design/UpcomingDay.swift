@@ -98,7 +98,8 @@ enum UpcomingDay {
             var order: [String] = []
             var groups: [String: [UpcomingItem]] = [:]
             for item in byDay[day]!.sorted(by: { $0.date < $1.date }) {
-                let key = item.kind == .episode ? item.seriesTitle.map { "series:\($0)" } ?? item.id : item.id
+                // By title and which show it is (in the library, else its poster), so two shows called "Ghosts" stay apart.
+                let key = item.kind == .episode ? item.seriesTitle.map { "series:\($0):\(item.libraryItemId ?? item.poster ?? "")" } ?? item.id : item.id
                 if groups[key] == nil { order.append(key) }
                 groups[key, default: []].append(item)
             }

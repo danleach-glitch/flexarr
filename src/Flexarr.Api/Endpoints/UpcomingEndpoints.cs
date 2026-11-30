@@ -101,7 +101,7 @@ public static class UpcomingEndpoints
     {
         ArgumentNullException.ThrowIfNull(upcoming);
         var groups = new List<List<UpcomingDto>>();
-        var open = new Dictionary<string, List<UpcomingDto>>(StringComparer.Ordinal);
+        var open = new Dictionary<(string Title, string? Show), List<UpcomingDto>>();
         foreach (var u in upcoming.Where(u => !u.Available && u.Date >= now.AddHours(-12)).OrderBy(u => u.Date))
         {
             if (u.Kind != MediaKind.Episode || u.SeriesTitle is null)
@@ -110,13 +110,16 @@ public static class UpcomingEndpoints
                 continue;
             }
 
-            if (open.TryGetValue(u.SeriesTitle, out var group) && u.Date - group[0].Date <= SameDay)
+            // The show by its title and which show it is (in the library, else its poster), so two shows called
+            // "Ghosts" stay apart.
+            var show = (u.SeriesTitle, u.LibraryItemId?.ToString() ?? u.Poster);
+            if (open.TryGetValue(show, out var group) && u.Date - group[0].Date <= SameDay)
             {
                 group.Add(u);
             }
             else
             {
-                open[u.SeriesTitle] = group = [u];
+                open[show] = group = [u];
                 groups.Add(group);
             }
         }

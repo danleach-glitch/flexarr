@@ -56,7 +56,8 @@ object UpcomingDays {
             .map { (day, onDay) ->
                 val groups = LinkedHashMap<String, MutableList<UpcomingItem>>()
                 onDay.forEach { item ->
-                    val key = if (item.kind == MediaKind.Episode) item.seriesTitle?.let { "series:$it" } ?: item.id else item.id
+                    // By title and which show it is (in the library, else its poster), so two shows called "Ghosts" stay apart.
+                    val key = if (item.kind == MediaKind.Episode) item.seriesTitle?.let { "series:$it:${item.libraryItemId ?: item.poster ?: ""}" } ?: item.id else item.id
                     groups.getOrPut(key) { mutableListOf() } += item
                 }
                 Day(day, groups.values.map { Entry(it) })

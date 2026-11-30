@@ -97,7 +97,8 @@ export function UpcomingPage() {
 function groupBySeries(items: UpcomingItem[]) {
   const groups = new Map<string, UpcomingItem[]>()
   for (const item of items) {
-    const key = item.kind === 'Episode' && item.seriesTitle ? `series:${item.seriesTitle}` : item.id
+    // By title and which show it is (in the library, else its poster), so two shows called "Ghosts" stay apart.
+    const key = item.kind === 'Episode' && item.seriesTitle ? `series:${item.seriesTitle}:${item.libraryItemId ?? item.poster ?? ''}` : item.id
     groups.set(key, [...(groups.get(key) ?? []), item])
   }
   return [...groups.values()]
