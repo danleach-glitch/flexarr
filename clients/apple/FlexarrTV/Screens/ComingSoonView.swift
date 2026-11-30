@@ -73,7 +73,7 @@ struct UpcomingCard: View {
 
     var body: some View {
         if UpcomingDay.hasAction(item) {
-            ArtworkButton(ambient: .silver, accessibilityText: "\(UpcomingDay.title(item)), \(UpcomingDay.label(item.date))") {
+            ArtworkButton(ambient: .silver, accessibilityText: "\(UpcomingDay.title(item)), \(detail ?? UpcomingDay.detail(item)), \(UpcomingDay.label(item.date))") {
                 open()
             } artwork: {
                 artwork
@@ -167,6 +167,9 @@ private struct UpcomingAboutView: View {
                 .font(.system(size: 26))
                 .foregroundStyle(Color.usher)
             if let overview = item.overview {
+                if let heading = UpcomingDay.overviewHeading(item, detail: detail) {
+                    Text(heading).font(.system(size: 29, weight: .semibold)).foregroundStyle(Color.screen)
+                }
                 Text(overview).font(.system(size: 29)).foregroundStyle(Color.screen.opacity(0.88)).lineSpacing(6)
             }
             Button(t("Close")) { dismiss() }

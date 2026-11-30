@@ -547,6 +547,11 @@ public struct UpcomingItem: Codable, Sendable, Identifiable, Hashable {
     public var source: String? = nil
     /// Its page in that app's web UI. Absent from older servers.
     public var manageUrl: String? = nil
+    /// On Home's Coming soon row, a show's episodes on one day come as the first of them: how many, and the last
+    /// one's season and number. Absent from servers before 0.69, and for a single episode.
+    public var episodeCount: Int? = nil
+    public var lastSeasonNumber: Int? = nil
+    public var lastEpisodeNumber: Int? = nil
 
     public init(id: String, kind: MediaKind, title: String, seriesTitle: String? = nil, seasonNumber: Int? = nil, episodeNumber: Int? = nil,
                 date: Date, when: String, poster: String? = nil, still: String? = nil, libraryItemId: String? = nil, download: UpcomingDownload? = nil) {

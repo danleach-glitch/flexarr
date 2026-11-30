@@ -161,7 +161,12 @@ struct UpcomingAboutSheet: View {
                     }
                 }
                 if let overview = item.overview, !overview.isEmpty {
-                    Text(overview).font(.subheadline).foregroundStyle(Color.screen.opacity(0.88)).lineSpacing(3)
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let heading = UpcomingDay.overviewHeading(item, detail: detail) {
+                            Text(heading).font(.subheadline.weight(.semibold)).foregroundStyle(Color.screen)
+                        }
+                        Text(overview).font(.subheadline).foregroundStyle(Color.screen.opacity(0.88)).lineSpacing(3)
+                    }
                 }
                 if model.currentProfile?.isMain == true, let url = manageURL {
                     Button { openURL(url) } label: {

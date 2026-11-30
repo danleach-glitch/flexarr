@@ -5,7 +5,7 @@ import { PageError, PageLoading } from '../components/PageStatus'
 import { useApi } from '../hooks/useApi'
 import { useIsAdmin } from '../hooks/sessionContext'
 import { friendlyTimeLeft, timeLabel } from '../lib/dates'
-import { episodeCode } from '../lib/format'
+import { episodeCode, episodesTogether } from '../lib/format'
 import { webLink } from '../lib/links'
 import { locale, t, Words } from '../i18n'
 
@@ -97,7 +97,8 @@ export function UpcomingPage() {
 function groupBySeries(items: UpcomingItem[]) {
   const groups = new Map<string, UpcomingItem[]>()
   for (const item of items) {
-    const key = item.kind === 'Episode' && item.seriesTitle ? `series:${item.seriesTitle}` : item.id
+    // By title and which show it is (in the library, else its poster), so two shows called "Ghosts" stay apart.
+    const key = item.kind === 'Episode' && item.seriesTitle ? `series:${item.seriesTitle}:${item.libraryItemId ?? item.poster ?? ''}` : item.id
     groups.set(key, [...(groups.get(key) ?? []), item])
   }
   return [...groups.values()]
@@ -107,16 +108,7 @@ function CalendarEntry({ items }: { items: UpcomingItem[] }) {
   const [item] = items
   const last = items[items.length - 1]
   const many = items.length > 1
-  const sameSeason = items.every((i) => i.seasonNumber === item.seasonNumber)
-  const episodes = t('{count, plural, one {# episode} other {# episodes}}', { count: items.length })
-  const label = !many
-    ? subtitle(item)
-    : sameSeason
-      ? t('{range}, {episodes}', {
-          range: episodeCode({ seasonNumber: item.seasonNumber, episodeNumber: item.episodeNumber, episodeNumberEnd: last.episodeNumber ?? null, airDate: null }),
-          episodes,
-        })
-      : episodes
+  const label = !many ? subtitle(item) : episodesTogether(item, items.length, last)
   const ready = items.every((i) => i.available)
   const state = many ? (ready ? t('Ready to watch') : items.some((i) => i.download) ? t('Downloading') : null) : status(item)
   return (

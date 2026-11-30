@@ -22,16 +22,7 @@ object UpcomingDays {
         val detail: String
             get() {
                 if (items.size < 2) return first.cardDetail
-                val sameSeason = items.all { it.seasonNumber == first.seasonNumber }
-                return if (sameSeason) {
-                    t(
-                        "S{season}E{episode}–E{last}, {count, plural, one {# episode} other {# episodes}}",
-                        "season" to (first.seasonNumber ?: 0).toString(), "episode" to (first.episodeNumber ?: 0).toString(),
-                        "last" to (items.last().episodeNumber ?: 0).toString(), "count" to items.size,
-                    )
-                } else {
-                    t("{count, plural, one {# episode} other {# episodes}}", "count" to items.size)
-                }
+                return episodesTogether(first, items.size, items.last().seasonNumber, items.last().episodeNumber)
             }
 
         /** Ready to watch, or how far its download has got; null otherwise. */
@@ -56,7 +47,8 @@ object UpcomingDays {
             .map { (day, onDay) ->
                 val groups = LinkedHashMap<String, MutableList<UpcomingItem>>()
                 onDay.forEach { item ->
-                    val key = if (item.kind == MediaKind.Episode) item.seriesTitle?.let { "series:$it" } ?: item.id else item.id
+                    // By title and which show it is (in the library, else its poster), so two shows called "Ghosts" stay apart.
+                    val key = if (item.kind == MediaKind.Episode) item.seriesTitle?.let { "series:$it:${item.libraryItemId ?: item.poster ?: ""}" } ?: item.id else item.id
                     groups.getOrPut(key) { mutableListOf() } += item
                 }
                 Day(day, groups.values.map { Entry(it) })

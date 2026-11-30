@@ -507,6 +507,13 @@ data class UpcomingItem(
     val overview: String? = null,
     /** It's downloaded and ready to watch. */
     val available: Boolean? = null,
+    /**
+     * On Home's Coming soon row, a show's episodes on one day come as the first of them: how many, and the last one's
+     * season and number. Absent from servers before 0.69, and for a single episode.
+     */
+    val episodeCount: Int? = null,
+    val lastSeasonNumber: Int? = null,
+    val lastEpisodeNumber: Int? = null,
 )
 
 /** How far a download of something coming has got, 0 to 1. */
@@ -516,11 +523,40 @@ data class UpcomingDownload(val progress: Double)
 /** The card's title: the show or the film. */
 val UpcomingItem.cardTitle: String get() = seriesTitle ?: title
 
-/** The card's second line: the episode ("S1E3 Title") or how a movie comes out ("In cinemas"). */
+/**
+ * The card's second line: the episode ("S1E3 Title"), a show's episodes on one day ("S1E1–E7, 7 episodes", or
+ * "7 episodes" across seasons) or how a movie comes out ("In cinemas").
+ */
 val UpcomingItem.cardDetail: String
-    get() = when (kind) {
-        MediaKind.Episode -> "$code $title"
-        else -> `when`
+    get() {
+        if (kind != MediaKind.Episode) return `when`
+        val count = episodeCount ?: 1
+        if (count < 2) return episodeLine
+        return episodesTogether(this, count, lastSeasonNumber, lastEpisodeNumber)
+    }
+
+/** The episode: "S1E3 Title". */
+val UpcomingItem.episodeLine: String get() = "$code $title"
+
+/**
+ * Whose overview an about sheet shows, when it stands for several episodes ("S1E1 Pilot" over "S1E1–E7, 7
+ * episodes"), so the first one's synopsis doesn't read as the whole season's. Null for one episode or a film.
+ */
+fun UpcomingItem.overviewHeading(detail: String): String? = if (kind == MediaKind.Episode && detail != episodeLine) episodeLine else null
+
+/**
+ * A show's episodes out together, from [first] on: "S1E1–E7, 7 episodes", or "9 episodes" when they span seasons or
+ * skip some (E1, E3 and E7 aren't "E1–E7").
+ */
+fun episodesTogether(first: UpcomingItem, count: Int, lastSeason: Int?, lastEpisode: Int?): String =
+    if (lastSeason == first.seasonNumber && (lastEpisode ?: 0) - (first.episodeNumber ?: 0) + 1 == count) {
+        t(
+            Words.episodeRange,
+            "season" to (first.seasonNumber ?: 0).toString(), "episode" to (first.episodeNumber ?: 0).toString(),
+            "last" to (lastEpisode ?: 0).toString(), "count" to count,
+        )
+    } else {
+        t("{count, plural, one {# episode} other {# episodes}}", "count" to count)
     }
 
 /** When it comes, in a word: "Tonight", "Tomorrow", "Friday" within a week, otherwise "Fri 7 Nov", as on the web. */

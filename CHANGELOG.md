@@ -2,6 +2,12 @@
 
 What's changed in Flexarr, newest first. Changes not yet in a version are under **Unreleased**.
 
+## Unreleased
+
+### Home and browsing
+
+- **Coming soon** on Home and on a shows library's Browse gives a show one card when several of its episodes come out the same day ("S1E1–E7, 7 episodes"), so a season arriving at once no longer fills the row.
+
 ## 0.68.0 · 29 November 2026
 
 ### Apple TV

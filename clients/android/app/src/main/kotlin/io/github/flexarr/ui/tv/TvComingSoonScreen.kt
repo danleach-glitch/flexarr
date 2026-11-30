@@ -44,6 +44,7 @@ import io.github.flexarr.core.MediaKind
 import io.github.flexarr.core.UpcomingDays
 import io.github.flexarr.core.UpcomingItem
 import io.github.flexarr.core.cardDetail
+import io.github.flexarr.core.overviewHeading
 import io.github.flexarr.core.cardTitle
 import io.github.flexarr.core.dayLabel
 import io.github.flexarr.core.status
@@ -177,7 +178,10 @@ private fun TvUpcomingAbout(item: UpcomingItem, detail: String, onClose: () -> U
             val day = at.format(DateTimeFormatter.ofPattern("EEEE d MMMM", io.github.flexarr.core.i18n.Localization.locale))
             val time = if (item.kind == MediaKind.Episode) " " + at.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(io.github.flexarr.core.i18n.Localization.locale)) else ""
             Text("${item.`when`} $day$time".trim(), fontSize = 13.sp, color = Flexarr.usher)
-            item.overview?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 14.5.sp, lineHeight = 21.sp, color = Flexarr.screen.copy(alpha = 0.88f)) }
+            item.overview?.takeIf { it.isNotBlank() }?.let {
+                item.overviewHeading(detail)?.let { heading -> Text(heading, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = Flexarr.screen) }
+                Text(it, fontSize = 14.5.sp, lineHeight = 21.sp, color = Flexarr.screen.copy(alpha = 0.88f))
+            }
             TvActionButton(t("Close"), onClick = onClose, modifier = Modifier.padding(top = 10.dp).focusRequester(close))
         }
     }

@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { imageUrl, type UpcomingItem } from '../api/client'
 import { dayLabel } from '../lib/dates'
-import { episodeCode } from '../lib/format'
+import { episodeCode, episodesTogether } from '../lib/format'
 import { t } from '../i18n'
 
 /** An episode airing or a film releasing soon, from Sonarr and Radarr. */
@@ -21,7 +21,7 @@ export function UpcomingCard({ item }: { item: UpcomingItem }) {
       </div>
       <span className="card-title">{item.seriesTitle ?? item.title}</span>
       <span className="card-subtitle">
-        {item.kind === 'Episode' ? `${episodeCode({ seasonNumber: item.seasonNumber, episodeNumber: item.episodeNumber, episodeNumberEnd: null, airDate: null })} ${item.title}` : item.when}
+        {subtitle(item)}
       </span>
     </>
   )
@@ -32,4 +32,12 @@ export function UpcomingCard({ item }: { item: UpcomingItem }) {
   ) : (
     <div className="card wide-card upcoming-card">{body}</div>
   )
+}
+
+/** "S1E3 Title"; a show's episodes on one day as "S1E1–E7, 7 episodes" (or "7 episodes" across seasons); a film's release. */
+function subtitle(item: UpcomingItem) {
+  if (item.kind !== 'Episode') return item.when
+  const count = item.episodeCount ?? 1
+  if (count < 2) return `${episodeCode({ seasonNumber: item.seasonNumber, episodeNumber: item.episodeNumber, episodeNumberEnd: null, airDate: null })} ${item.title}`
+  return episodesTogether(item, count, { seasonNumber: item.lastSeasonNumber ?? null, episodeNumber: item.lastEpisodeNumber ?? null })
 }

@@ -18,6 +18,10 @@ namespace Flexarr.Api.Endpoints;
 public sealed record DownloadStateDto(double Progress, string? TimeLeft, string? Status);
 
 /// <summary>Something Sonarr or Radarr expects soon: an episode airing or a film being released.</summary>
+/// <param name="EpisodeCount">On Home and a library's Coming soon row, a show's episodes on the same day (a season
+/// dropping at once) travel as one, the first of them: how many there are. Absent for a single episode.</param>
+/// <param name="LastSeasonNumber">The last of those episodes' season.</param>
+/// <param name="LastEpisodeNumber">The last of those episodes' number.</param>
 public sealed record UpcomingDto(
     string Id,
     MediaKind Kind,
@@ -35,7 +39,18 @@ public sealed record UpcomingDto(
     DownloadStateDto? Download,
     string? Source = null,
     string? ManageUrl = null,
-    int? TmdbId = null);
+    int? TmdbId = null,
+    int? EpisodeCount = null,
+    int? LastSeasonNumber = null,
+    int? LastEpisodeNumber = null)
+{
+    /// <summary>
+    /// The show's own wide artwork, for a card standing for several of its episodes (episode 1's still would speak
+    /// for one of them). Never sent: it becomes <see cref="Still"/> on such a card.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ShowArt { get; init; }
+}
 
 /// <param name="Source">The Sonarr or Radarr instance it's in, by name.</param>
 /// <param name="ManageUrl">That instance's queue, where a stuck download is sorted out.</param>
@@ -80,6 +95,75 @@ public static class UpcomingEndpoints
         ArgumentNullException.ThrowIfNull(profile);
         return profile.IsMainProfile ? upcoming : [.. upcoming.Select(u => u with { ManageUrl = null })];
     }
+
+    /// <summary>How far after a show's first episode in a group another still joins it: the same evening or day.</summary>
+    private static readonly TimeSpan SameDay = TimeSpan.FromHours(12);
+
+    /// <summary>
+    /// A row's worth of what's coming: not yet in, from 12 hours ago on, and a show's episodes within 12 hours of
+    /// each other's first as one entry, so a season dropping at once takes one place rather than the whole row. By
+    /// time apart, not by calendar day, so no time zone decides it: two episodes either side of midnight stay
+    /// together wherever the server and the viewer are, and a show out every day still gets a card a day.
+    /// </summary>
+    public static List<UpcomingDto> ForRow(this IEnumerable<UpcomingDto> upcoming, DateTime now, int count = 16)
+    {
+        ArgumentNullException.ThrowIfNull(upcoming);
+        var groups = new List<List<UpcomingDto>>();
+        var open = new Dictionary<(string Title, string? Show), List<UpcomingDto>>();
+        foreach (var u in upcoming.Where(u => !u.Available && u.Date >= now.AddHours(-12)).OrderBy(u => u.Date))
+        {
+            if (u.Kind != MediaKind.Episode || u.SeriesTitle is null)
+            {
+                groups.Add([u]);
+                continue;
+            }
+
+            // The show by its title and which show it is (in the library, else its poster), so two shows called
+            // "Ghosts" stay apart.
+            var show = (u.SeriesTitle, u.LibraryItemId?.ToString() ?? u.Poster);
+            if (open.TryGetValue(show, out var group) && u.Date - group[0].Date <= SameDay)
+            {
+                group.Add(u);
+            }
+            else
+            {
+                open[show] = group = [u];
+                groups.Add(group);
+            }
+        }
+
+        return [.. groups.Take(count).Select(Together)];
+    }
+
+    /// <summary>A show's episodes out together as the first of them, saying how many and up to which.</summary>
+    private static UpcomingDto Together(List<UpcomingDto> episodes)
+    {
+        if (episodes.Count < 2)
+        {
+            return episodes[0];
+        }
+
+        var ordered = episodes.OrderBy(e => e.SeasonNumber).ThenBy(e => e.EpisodeNumber).ToList();
+        var (first, last) = (ordered[0], ordered[^1]);
+        return first with
+        {
+            Date = episodes.Min(e => e.Date),
+            Download = Downloading(episodes),
+            Still = first.ShowArt ?? first.Still,
+            EpisodeCount = episodes.Count,
+            LastSeasonNumber = last.SeasonNumber,
+            LastEpisodeNumber = last.EpisodeNumber,
+        };
+    }
+
+    /// <summary>
+    /// The group's download as a whole: how far all its episodes have got together (one not started counts as
+    /// none), so one episode's 90% doesn't stand for the season. None while none of them is downloading.
+    /// </summary>
+    private static DownloadStateDto? Downloading(List<UpcomingDto> episodes) =>
+        episodes.Any(e => e.Download is not null)
+            ? new DownloadStateDto(Math.Round(episodes.Average(e => e.Download?.Progress ?? 0), 3), null, null)
+            : null;
 
     /// <param name="links">Where the browser asking opens Sonarr and Radarr.</param>
     public static async Task<List<UpcomingDto>> UpcomingAsync(int days, FlexarrOptions options, ArrClient arr, IMemoryCache? cache, FlexarrDbContext db, AppLinks links, CancellationToken ct) =>
@@ -182,7 +266,10 @@ public static class UpcomingEndpoints
                     Remote(show?.Images.FirstOrDefault(i => i.CoverType == "poster")?.RemoteUrl),
                     Remote(episode.Images.FirstOrDefault(i => i.CoverType == "screenshot")?.RemoteUrl ?? show?.Images.FirstOrDefault(i => i.CoverType == "fanart")?.RemoteUrl),
                     itemId, episode.HasFile, download, sonarr.Name,
-                    show?.TitleSlug is { } slug ? links.Open(sonarr.BaseUrl, sonarr.WebUrl, $"series/{slug}") : null), show?.Path));
+                    show?.TitleSlug is { } slug ? links.Open(sonarr.BaseUrl, sonarr.WebUrl, $"series/{slug}") : null)
+                {
+                    ShowArt = Remote(show?.Images.FirstOrDefault(i => i.CoverType == "fanart")?.RemoteUrl),
+                }, show?.Path));
             }
         }
 

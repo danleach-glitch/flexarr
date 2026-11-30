@@ -26,12 +26,31 @@ enum UpcomingDay {
         }
     }
 
-    /// The card's second line: the episode ("S1E3 Title") or how a movie comes out ("In cinemas").
+    /// The card's second line: the episode ("S1E3 Title"), a show's episodes on one day ("S1E1–E7, 7 episodes", or
+    /// "7 episodes" across seasons) or how a movie comes out ("In cinemas").
     static func detail(_ item: UpcomingItem) -> String {
-        switch item.kind {
-        case .episode: t("{code} {title}", ["code": code(item), "title": item.title])
-        default: item.when
-        }
+        guard item.kind == .episode else { return item.when }
+        guard let count = item.episodeCount, count > 1 else { return episode(item) }
+        return together(item, count: count, lastSeason: item.lastSeasonNumber, lastEpisode: item.lastEpisodeNumber)
+    }
+
+    /// A show's episodes out together, from `first` on: "S1E1–E7, 7 episodes", or "9 episodes" when they span seasons
+    /// or skip some (E1, E3 and E7 aren't "E1–E7").
+    static func together(_ first: UpcomingItem, count: Int, lastSeason: Int?, lastEpisode: Int?) -> String {
+        lastSeason == first.seasonNumber && (lastEpisode ?? 0) - (first.episodeNumber ?? 0) + 1 == count
+            ? t(Words.episodeRange, ["season": String(first.seasonNumber ?? 0), "episode": String(first.episodeNumber ?? 0), "last": String(lastEpisode ?? 0), "count": count])
+            : t("{count, plural, one {# episode} other {# episodes}}", ["count": count])
+    }
+
+    /// The episode: "S1E3 Title".
+    static func episode(_ item: UpcomingItem) -> String {
+        t("{code} {title}", ["code": code(item), "title": item.title])
+    }
+
+    /// Whose overview an about sheet shows, when it stands for several episodes ("S1E1 Pilot" over "S1E1–E7, 7
+    /// episodes"), so the first one's synopsis doesn't read as the whole season's. Nil for one episode or a film.
+    static func overviewHeading(_ item: UpcomingItem, detail: String) -> String? {
+        item.kind == .episode && detail != episode(item) ? episode(item) : nil
     }
 
     /// The card's title: the show or the film.
@@ -74,12 +93,7 @@ enum UpcomingDay {
         /// "S1E3 Title", "S2E1–E8, 8 episodes", or how a film comes out.
         var detail: String {
             guard items.count > 1, let last = items.last else { return UpcomingDay.detail(first) }
-            let sameSeason = items.allSatisfy { $0.seasonNumber == first.seasonNumber }
-            return sameSeason
-                ? t("S{season}E{episode}–E{end}, {count, plural, one {# episode} other {# episodes}}",
-                    ["season": String(first.seasonNumber ?? 0), "episode": String(first.episodeNumber ?? 0), "end": String(last.episodeNumber ?? 0),
-                     "count": items.count])
-                : t("{count, plural, one {# episode} other {# episodes}}", ["count": items.count])
+            return UpcomingDay.together(first, count: items.count, lastSeason: last.seasonNumber, lastEpisode: last.episodeNumber)
         }
 
         var status: String? {
@@ -95,7 +109,8 @@ enum UpcomingDay {
             var order: [String] = []
             var groups: [String: [UpcomingItem]] = [:]
             for item in byDay[day]!.sorted(by: { $0.date < $1.date }) {
-                let key = item.kind == .episode ? item.seriesTitle.map { "series:\($0)" } ?? item.id : item.id
+                // By title and which show it is (in the library, else its poster), so two shows called "Ghosts" stay apart.
+                let key = item.kind == .episode ? item.seriesTitle.map { "series:\($0):\(item.libraryItemId ?? item.poster ?? "")" } ?? item.id : item.id
                 if groups[key] == nil { order.append(key) }
                 groups[key, default: []].append(item)
             }

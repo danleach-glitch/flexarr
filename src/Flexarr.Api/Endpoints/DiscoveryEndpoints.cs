@@ -245,7 +245,7 @@ public static partial class DiscoveryEndpoints
             {
                 try
                 {
-                    upcoming = (await UpcomingEndpoints.UpcomingAsync(10, options, arr, cache, db, AppLinks.None, ct)).Where(u => !u.Available && u.Date >= DateTime.UtcNow.AddHours(-12)).Take(16).ToList().For(profile);
+                    upcoming = (await UpcomingEndpoints.UpcomingAsync(10, options, arr, cache, db, AppLinks.None, ct)).ForRow(DateTime.UtcNow).For(profile);
                     downloading = (await UpcomingEndpoints.DownloadsAsync(options, arr, cache, db, AppLinks.None, ct)).Count;
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
@@ -363,7 +363,7 @@ public static partial class DiscoveryEndpoints
                 {
                     var arr = services.GetRequiredService<Integrations.Arr.ArrClient>();
                     upcoming = (await UpcomingEndpoints.ForLibraryAsync(library, 10, options.CurrentValue, arr, cache, db, ct))
-                        .Where(u => !u.Available && u.Date >= DateTime.UtcNow.AddHours(-12)).Take(16).ToList().For(profile);
+                        .ForRow(DateTime.UtcNow).For(profile);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
