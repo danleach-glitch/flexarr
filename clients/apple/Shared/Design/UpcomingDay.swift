@@ -31,9 +31,13 @@ enum UpcomingDay {
     static func detail(_ item: UpcomingItem) -> String {
         guard item.kind == .episode else { return item.when }
         guard let count = item.episodeCount, count > 1 else { return t("{code} {title}", ["code": code(item), "title": item.title]) }
-        return item.lastSeasonNumber == item.seasonNumber
-            ? t("S{season}E{episode}–E{end}, {count, plural, one {# episode} other {# episodes}}",
-                ["season": String(item.seasonNumber ?? 0), "episode": String(item.episodeNumber ?? 0), "end": String(item.lastEpisodeNumber ?? 0), "count": count])
+        return together(item, count: count, lastSeason: item.lastSeasonNumber, lastEpisode: item.lastEpisodeNumber)
+    }
+
+    /// A show's episodes out together, from `first` on: "S1E1–E7, 7 episodes", or "9 episodes" across seasons.
+    static func together(_ first: UpcomingItem, count: Int, lastSeason: Int?, lastEpisode: Int?) -> String {
+        lastSeason == first.seasonNumber
+            ? t(Words.episodeRange, ["season": String(first.seasonNumber ?? 0), "episode": String(first.episodeNumber ?? 0), "last": String(lastEpisode ?? 0), "count": count])
             : t("{count, plural, one {# episode} other {# episodes}}", ["count": count])
     }
 
@@ -77,12 +81,7 @@ enum UpcomingDay {
         /// "S1E3 Title", "S2E1–E8, 8 episodes", or how a film comes out.
         var detail: String {
             guard items.count > 1, let last = items.last else { return UpcomingDay.detail(first) }
-            let sameSeason = items.allSatisfy { $0.seasonNumber == first.seasonNumber }
-            return sameSeason
-                ? t("S{season}E{episode}–E{end}, {count, plural, one {# episode} other {# episodes}}",
-                    ["season": String(first.seasonNumber ?? 0), "episode": String(first.episodeNumber ?? 0), "end": String(last.episodeNumber ?? 0),
-                     "count": items.count])
-                : t("{count, plural, one {# episode} other {# episodes}}", ["count": items.count])
+            return UpcomingDay.together(first, count: items.count, lastSeason: last.seasonNumber, lastEpisode: last.episodeNumber)
         }
 
         var status: String? {

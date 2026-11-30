@@ -148,3 +148,13 @@ export function airDay(iso: string, now = new Date()): string {
   const date = new Date(iso)
   return date.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric' })
 }
+
+/**
+ * A show's episodes out together, on Coming soon: "S1E1–E7, 7 episodes", or "9 episodes" when they span seasons.
+ * `last` is the last one's season and number.
+ */
+export function episodesTogether(first: { seasonNumber: number | null; episodeNumber: number | null }, count: number, last: { seasonNumber: number | null; episodeNumber: number | null }): string {
+  return last.seasonNumber === first.seasonNumber
+    ? t(Words.episodeRange, { season: String(first.seasonNumber ?? 0), episode: String(first.episodeNumber ?? 0), last: String(last.episodeNumber ?? 0), count })
+    : t('{count, plural, one {# episode} other {# episodes}}', { count })
+}

@@ -25,6 +25,7 @@ public enum Words {
     public static let done = "Done"
     public static let download = "Download"
     public static let downloads = "Downloads"
+    public static let episodeRange = "S{season}E{episode}–E{last}, {count, plural, one {# episode} other {# episodes}}"
     public static let fansAlsoLike = "Fans also like"
     public static let follow = "Follow"
     public static let following = "Following"

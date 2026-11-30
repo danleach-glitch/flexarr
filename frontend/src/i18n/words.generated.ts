@@ -24,6 +24,7 @@ export const Words = {
   done: 'Done',
   download: 'Download',
   downloads: 'Downloads',
+  episodeRange: 'S{season}E{episode}–E{last}, {count, plural, one {# episode} other {# episodes}}',
   fansAlsoLike: 'Fans also like',
   follow: 'Follow',
   following: 'Following',

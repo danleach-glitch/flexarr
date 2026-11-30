@@ -22,16 +22,7 @@ object UpcomingDays {
         val detail: String
             get() {
                 if (items.size < 2) return first.cardDetail
-                val sameSeason = items.all { it.seasonNumber == first.seasonNumber }
-                return if (sameSeason) {
-                    t(
-                        "S{season}E{episode}–E{last}, {count, plural, one {# episode} other {# episodes}}",
-                        "season" to (first.seasonNumber ?: 0).toString(), "episode" to (first.episodeNumber ?: 0).toString(),
-                        "last" to (items.last().episodeNumber ?: 0).toString(), "count" to items.size,
-                    )
-                } else {
-                    t("{count, plural, one {# episode} other {# episodes}}", "count" to items.size)
-                }
+                return episodesTogether(first, items.size, items.last().seasonNumber, items.last().episodeNumber)
             }
 
         /** Ready to watch, or how far its download has got; null otherwise. */

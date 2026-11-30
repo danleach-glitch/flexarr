@@ -91,6 +91,7 @@
   "automatic": "Automatic",
   "updateYourServer": "Update your Flexarr server",
   "seasonEpisodeShort": "S{season}E{episode}",
+  "episodeRange": "S{season}E{episode}–E{last}, {count, plural, one {# episode} other {# episodes}}",
   "seasonEpisodeHeading": "Season {season}, Episode {episode}",
   "quality": "Quality",
   "originalQuality": "Original",

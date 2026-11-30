@@ -29,6 +29,7 @@ public static class Words
     public const string Done = "Done";
     public const string Download = "Download";
     public const string Downloads = "Downloads";
+    public const string EpisodeRange = "S{season}E{episode}–E{last}, {count, plural, one {# episode} other {# episodes}}";
     public const string FansAlsoLike = "Fans also like";
     public const string Follow = "Follow";
     public const string Following = "Following";

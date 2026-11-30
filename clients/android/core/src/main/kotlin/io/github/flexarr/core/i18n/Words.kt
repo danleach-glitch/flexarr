@@ -28,6 +28,7 @@ object Words {
     const val done = "Done"
     const val download = "Download"
     const val downloads = "Downloads"
+    const val episodeRange = "S{season}E{episode}–E{last}, {count, plural, one {# episode} other {# episodes}}"
     const val fansAlsoLike = "Fans also like"
     const val follow = "Follow"
     const val following = "Following"

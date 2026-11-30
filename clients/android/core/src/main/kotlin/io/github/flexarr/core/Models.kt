@@ -532,15 +532,19 @@ val UpcomingItem.cardDetail: String
         if (kind != MediaKind.Episode) return `when`
         val count = episodeCount ?: 1
         if (count < 2) return "$code $title"
-        return if (lastSeasonNumber == seasonNumber) {
-            t(
-                "S{season}E{episode}–E{last}, {count, plural, one {# episode} other {# episodes}}",
-                "season" to (seasonNumber ?: 0).toString(), "episode" to (episodeNumber ?: 0).toString(),
-                "last" to (lastEpisodeNumber ?: 0).toString(), "count" to count,
-            )
-        } else {
-            t("{count, plural, one {# episode} other {# episodes}}", "count" to count)
-        }
+        return episodesTogether(this, count, lastSeasonNumber, lastEpisodeNumber)
+    }
+
+/** A show's episodes out together, from [first] on: "S1E1–E7, 7 episodes", or "9 episodes" across seasons. */
+fun episodesTogether(first: UpcomingItem, count: Int, lastSeason: Int?, lastEpisode: Int?): String =
+    if (lastSeason == first.seasonNumber) {
+        t(
+            Words.episodeRange,
+            "season" to (first.seasonNumber ?: 0).toString(), "episode" to (first.episodeNumber ?: 0).toString(),
+            "last" to (lastEpisode ?: 0).toString(), "count" to count,
+        )
+    } else {
+        t("{count, plural, one {# episode} other {# episodes}}", "count" to count)
     }
 
 /** When it comes, in a word: "Tonight", "Tomorrow", "Friday" within a week, otherwise "Fri 7 Nov", as on the web. */
