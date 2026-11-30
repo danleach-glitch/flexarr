@@ -531,9 +531,18 @@ val UpcomingItem.cardDetail: String
     get() {
         if (kind != MediaKind.Episode) return `when`
         val count = episodeCount ?: 1
-        if (count < 2) return "$code $title"
+        if (count < 2) return episodeLine
         return episodesTogether(this, count, lastSeasonNumber, lastEpisodeNumber)
     }
+
+/** The episode: "S1E3 Title". */
+val UpcomingItem.episodeLine: String get() = "$code $title"
+
+/**
+ * Whose overview an about sheet shows, when it stands for several episodes ("S1E1 Pilot" over "S1E1–E7, 7
+ * episodes"), so the first one's synopsis doesn't read as the whole season's. Null for one episode or a film.
+ */
+fun UpcomingItem.overviewHeading(detail: String): String? = if (kind == MediaKind.Episode && detail != episodeLine) episodeLine else null
 
 /**
  * A show's episodes out together, from [first] on: "S1E1–E7, 7 episodes", or "9 episodes" when they span seasons or

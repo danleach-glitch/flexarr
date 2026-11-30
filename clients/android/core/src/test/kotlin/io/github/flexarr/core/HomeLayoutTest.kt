@@ -146,5 +146,8 @@ class HomeLayoutTest {
         assertEquals("S1E1–E7, 7 episodes", first.copy(episodeCount = 7, lastSeasonNumber = 1, lastEpisodeNumber = 7).cardDetail)
         assertEquals("9 episodes", first.copy(episodeCount = 9, lastSeasonNumber = 2, lastEpisodeNumber = 2).cardDetail)
         assertEquals("5 episodes", first.copy(episodeCount = 5, lastSeasonNumber = 1, lastEpisodeNumber = 7).cardDetail)
+        val group = first.copy(episodeCount = 7, lastSeasonNumber = 1, lastEpisodeNumber = 7)
+        assertEquals("S1E1 Pilot", group.overviewHeading(group.cardDetail))
+        assertEquals(null, first.overviewHeading(first.cardDetail))
     }
 }

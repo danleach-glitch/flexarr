@@ -30,7 +30,7 @@ enum UpcomingDay {
     /// "7 episodes" across seasons) or how a movie comes out ("In cinemas").
     static func detail(_ item: UpcomingItem) -> String {
         guard item.kind == .episode else { return item.when }
-        guard let count = item.episodeCount, count > 1 else { return t("{code} {title}", ["code": code(item), "title": item.title]) }
+        guard let count = item.episodeCount, count > 1 else { return episode(item) }
         return together(item, count: count, lastSeason: item.lastSeasonNumber, lastEpisode: item.lastEpisodeNumber)
     }
 
@@ -40,6 +40,17 @@ enum UpcomingDay {
         lastSeason == first.seasonNumber && (lastEpisode ?? 0) - (first.episodeNumber ?? 0) + 1 == count
             ? t(Words.episodeRange, ["season": String(first.seasonNumber ?? 0), "episode": String(first.episodeNumber ?? 0), "last": String(lastEpisode ?? 0), "count": count])
             : t("{count, plural, one {# episode} other {# episodes}}", ["count": count])
+    }
+
+    /// The episode: "S1E3 Title".
+    static func episode(_ item: UpcomingItem) -> String {
+        t("{code} {title}", ["code": code(item), "title": item.title])
+    }
+
+    /// Whose overview an about sheet shows, when it stands for several episodes ("S1E1 Pilot" over "S1E1–E7, 7
+    /// episodes"), so the first one's synopsis doesn't read as the whole season's. Nil for one episode or a film.
+    static func overviewHeading(_ item: UpcomingItem, detail: String) -> String? {
+        item.kind == .episode && detail != episode(item) ? episode(item) : nil
     }
 
     /// The card's title: the show or the film.
