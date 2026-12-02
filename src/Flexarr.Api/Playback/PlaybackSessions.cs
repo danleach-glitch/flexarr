@@ -171,7 +171,7 @@ public sealed class PlaybackSession
 
             var position = progress.PositionSeconds;
             var (from, fromAt, paused) = HoldStarted ? (_holdLast, _holdLastAt, _holdLastPaused) : (saved, TakenUpAt ?? Created, false);
-            if (from is not { } before || !Follows(before, paused ? now : fromAt, position, now))
+            if (from is not { } before || !Follows(before, paused ? now : fromAt, position, now, paused ? AfterAPause : 30))
             {
                 _heardFrom = position;
                 _jumpedFrom = from;
@@ -198,10 +198,16 @@ public sealed class PlaybackSession
 
     /// <summary>
     /// Playing on from <paramref name="from"/> could reach <paramref name="to"/> by now: ahead by no more than four times
-    /// as fast as playing (the fastest speed offered) and a little for reports that bunch up, or back by a skip or two.
+    /// as fast as playing (the fastest speed offered) and <paramref name="slack"/> for reports that bunch up, or back by a skip or two.
     /// </summary>
-    private static bool Follows(double from, DateTime fromAt, double to, DateTime now) =>
-        to - from <= (Math.Max(0, (now - fromAt).TotalSeconds) * 4) + 30 && from - to <= 90;
+    private static bool Follows(double from, DateTime fromAt, double to, DateTime now, double slack) =>
+        to - from <= (Math.Max(0, (now - fromAt).TotalSeconds) * 4) + slack && from - to <= 90;
+
+    /// <summary>
+    /// How far ahead the first report after a paused one can be: players don't all report as they resume, and one
+    /// reporting every 15 seconds at 3.5× is 53 seconds on by its next.
+    /// </summary>
+    private const double AfterAPause = 90;
 }
 
 /// <summary>What a player told remotes about itself in its progress reports, the latest of each.</summary>

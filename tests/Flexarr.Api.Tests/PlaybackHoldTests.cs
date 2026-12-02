@@ -59,6 +59,17 @@ public class PlaybackHoldTests
         Assert.True(session.Held(new ProgressRequest(9000), 5000, Start.AddMinutes(20).AddSeconds(5)));
     }
 
+    [Fact]
+    public void ResumingAtSpeed_AfterAPause_IsntAJump()
+    {
+        var session = Book(36000);
+        Assert.False(session.Held(new ProgressRequest(5000), 4995, Start));
+        Assert.False(session.Held(new ProgressRequest(5010, Paused: true), null, Start.AddSeconds(5)));
+
+        // Resumed some time later at 3.5×, with no report on resuming: 15 seconds on, 52 seconds of the book.
+        Assert.False(session.Held(new ProgressRequest(5062), null, Start.AddMinutes(10)));
+    }
+
     private static PlaybackSession Podcast(double duration) => Session(duration, book: false);
 
     private static PlaybackSession Book(double duration) => Session(duration, book: true);
