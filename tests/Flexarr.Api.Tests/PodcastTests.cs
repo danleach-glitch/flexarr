@@ -274,13 +274,17 @@ public sealed class PodcastTests : IDisposable
         Assert.Equal("bytes 100-199/1000", part.Content.Headers.ContentRange?.ToString());
         Assert.Equal(_host.Files["https://cdn.example.com/ep3.mp3"].Body[100..200], await part.Content.ReadAsByteArrayAsync());
 
-        // Podcasts resume from wherever they were left, even early on.
+        // Podcasts resume from wherever they were left once a little has been heard, however early.
         var sid = playback.GetProperty("sessionId").GetString();
-        (await client.PostAsJsonAsync(Api($"playback/{sid}/progress"), new { positionSeconds = 12 })).EnsureSuccessStatusCode();
+        foreach (var position in new[] { 0, 20, 35 })
+        {
+            (await client.PostAsJsonAsync(Api($"playback/{sid}/progress"), new { positionSeconds = position })).EnsureSuccessStatusCode();
+        }
+
         var listening = Assert.Single((await GetAsync(client, "podcasts/continue")).EnumerateArray());
-        Assert.Equal(12, listening.GetProperty("userData").GetProperty("positionSeconds").GetDouble());
+        Assert.Equal(35, listening.GetProperty("userData").GetProperty("positionSeconds").GetDouble());
         var again = await (await client.PostAsJsonAsync(Api("playback"), new { itemId = episode, profile = new { } })).Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(12, again.GetProperty("startPositionSeconds").GetDouble());
+        Assert.Equal(35, again.GetProperty("startPositionSeconds").GetDouble());
 
         // Marking it unplayed forgets the place, so it leaves the listening list and starts from the top.
         (await client.PostAsJsonAsync(Api($"items/{episode}/watched"), new { watched = false })).EnsureSuccessStatusCode();

@@ -139,6 +139,18 @@ public static class BookPlayback
                 return Progress(state);
             }
 
+            var position = Math.Clamp(request.PositionSeconds, 0, length);
+            // Judged only against this device's own place: another's says nothing of how far this one got offline.
+            var canFinish = state is not { Watched: false } || !IsFinished(position, length, request.Ended)
+                || (request.Device is { Length: > 0 } device && state.Device is { Length: > 0 } && !string.Equals(Trimmed(device), state.Device, StringComparison.Ordinal))
+                || CouldFinish(state, Math.Min(length, await PlayableSecondsAsync(db, bookId, ct) is > 0 and var playable ? playable : length), at);
+            if (!canFinish && request.Ended)
+            {
+                // A player that lost its stream can take that for the end: listening since the saved place couldn't
+                // have got there, so the place stays rather than the book going back to its start.
+                return Progress(state);
+            }
+
             var added = state is null;
             if (state is null)
             {
@@ -146,7 +158,8 @@ public static class BookPlayback
                 db.PlaybackStates.Add(state);
             }
 
-            Apply(state, Math.Clamp(request.PositionSeconds, 0, length), length, request.Ended, at, request.Device);
+            // A place in the last minutes reached by a jump is kept, not yet finished: the next report, from there, can finish it.
+            Apply(state, position, length, request.Ended, at, request.Device, canFinish);
             try
             {
                 await db.SaveChangesAsync(ct);
@@ -161,16 +174,39 @@ public static class BookPlayback
     }
 
     /// <summary>
+    /// How long the files a player gets last (see <see cref="PartsAsync"/>): less than the book's length when one has gone
+    /// missing or can't be read since it was put together, and a player's end is the end of these.
+    /// </summary>
+    private static Task<double> PlayableSecondsAsync(FlexarrDbContext db, Guid bookId, CancellationToken ct) =>
+        db.MediaFiles.Where(f => f.MediaItemId == bookId && f.BookOrder != null && f.ProbeError == null && f.MissingSince == null)
+            .SumAsync(f => f.DurationSeconds ?? 0, ct);
+
+    /// <summary>
+    /// Listening on from the saved place could have reached the end by <paramref name="at"/>: at four times as fast as
+    /// playing (the fastest speed offered), with two minutes to spare.
+    /// </summary>
+    public static bool CouldFinish(PlaybackState state, double duration, DateTime at)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var finishesAt = duration >= FinishedWithinSeconds * 10
+            ? Math.Min(duration * FinishedFraction, duration - FinishedWithinSeconds)
+            : duration * FinishedFraction;
+        var listened = Math.Max(0, (at - state.LastPlayedAt).TotalSeconds);
+        return state.PositionSeconds + (listened * 4) + FinishedWithinSeconds >= finishesAt;
+    }
+
+    /// <summary>
     /// A place in a book onto its state: finished near the end (counting a play, unless it was finished already), or
     /// the place, kept even near the start, since books are listened to in short sittings.
     /// </summary>
-    public static void Apply(PlaybackState state, double position, double duration, bool ended, DateTime at, string? device)
+    /// <param name="canFinish">False to keep a place near the end as a place.</param>
+    public static void Apply(PlaybackState state, double position, double duration, bool ended, DateTime at, string? device, bool canFinish = true)
     {
         ArgumentNullException.ThrowIfNull(state);
         state.LastPlayedAt = at;
         state.DurationSeconds = duration;
-        state.Device = device is { Length: > 0 } d ? (d.Length > 100 ? d[..100] : d) : state.Device;
-        if (IsFinished(position, duration, ended))
+        state.Device = device is { Length: > 0 } d ? Trimmed(d) : state.Device;
+        if (canFinish && IsFinished(position, duration, ended))
         {
             if (!state.Watched)
             {
@@ -187,6 +223,9 @@ public static class BookPlayback
             state.PositionSeconds = position;
         }
     }
+
+    /// <summary>A device's name as it's kept: at most 100 characters.</summary>
+    private static string Trimmed(string device) => device.Length > 100 ? device[..100] : device;
 
     /// <summary>Marks a book finished (now) or not; not finished forgets the place too, and when it was finished.</summary>
     public static async Task<bool> SetFinishedAsync(FlexarrDbContext db, Guid bookId, string profileId, bool finished, CancellationToken ct)

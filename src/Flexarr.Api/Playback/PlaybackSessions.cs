@@ -65,6 +65,9 @@ public sealed class PlaybackSession
     /// </summary>
     public bool Warming { get; set; }
 
+    /// <summary>When a playback got ready ahead of Play was taken up by a player; null for one that wasn't got ready.</summary>
+    public DateTime? TakenUpAt { get; set; }
+
     /// <summary>The title, for the log line once a playback got ready ahead of Play is taken up.</summary>
     public string? Title { get; init; }
 
@@ -123,6 +126,88 @@ public sealed class PlaybackSession
             _judgedAt = now;
         }
     }
+
+    /// <summary>
+    /// A book or podcast episode: a place is saved only once it's been listened from for <see cref="HeardSeconds"/>,
+    /// so a stray tap in a pocket (a chapter skipped, a scrub, an episode started) doesn't move where it's kept.
+    /// </summary>
+    public bool HoldsPlace { get; init; }
+
+    /// <summary>How much has to be heard from a new place before it's saved.</summary>
+    public const double HeardSeconds = 30;
+
+    /// <summary>The place has been judged at least once, so <see cref="Held"/> needs no saved place any more.</summary>
+    public bool HoldStarted { get; private set; }
+
+    private double _holdLast;
+    private DateTime _holdLastAt;
+    private bool _holdLastPaused;
+    private double? _heardFrom;
+
+    /// <summary>Where listening was before the jump that started the hold; null when it began from nothing saved.</summary>
+    private double? _jumpedFrom;
+
+    /// <summary>A jump from this close to the end is skipping the last of it (an outro, the credits), not a stray tap.</summary>
+    public const double SkippingTheEndSeconds = 600;
+
+    /// <summary>
+    /// For a <see cref="HoldsPlace"/> playback, whether this report waits rather than being saved: it's somewhere new
+    /// (not where the last report, or for the first one the saved place, could have played on to) and less than
+    /// <see cref="HeardSeconds"/> has been heard from there. An ended report's own position isn't judged (players send
+    /// the length there, and a podcast's is often a guess): it waits only while a jump from the middle does, so a scrub
+    /// in a pocket doesn't finish a book. Listening heard from the start, skipping the last few minutes, or a podcast
+    /// moved to its last minutes on purpose all end as they say.
+    /// </summary>
+    /// <param name="saved">The saved place, for the first report; null when there's none.</param>
+    public bool Held(ProgressRequest progress, double? saved, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(progress);
+        lock (this)
+        {
+            if (progress.Ended)
+            {
+                return HoldStarted && _heardFrom is not null && _jumpedFrom is { } jumpedFrom && !EndsOnPurpose(jumpedFrom);
+            }
+
+            var position = progress.PositionSeconds;
+            var (from, fromAt, paused) = HoldStarted ? (_holdLast, _holdLastAt, _holdLastPaused) : (saved, TakenUpAt ?? Created, false);
+            if (from is not { } before || !Follows(before, paused ? now : fromAt, position, now, paused ? AfterAPause : 30))
+            {
+                _heardFrom = position;
+                _jumpedFrom = from;
+            }
+            else if (_heardFrom is { } heard && position - heard >= HeardSeconds)
+            {
+                _heardFrom = null;
+            }
+
+            HoldStarted = true;
+            (_holdLast, _holdLastAt, _holdLastPaused) = (position, now, progress.Paused);
+            return _heardFrom is not null;
+        }
+    }
+
+    /// <summary>An end after a jump from <paramref name="jumpedFrom"/> that was meant: from near the end, or a podcast's moved to its last minutes.</summary>
+    private bool EndsOnPurpose(double jumpedFrom)
+    {
+        var end = DurationSeconds;
+        return end > 0
+            && (end - jumpedFrom <= SkippingTheEndSeconds
+                || (BookParts is null && end - _holdLast <= Math.Max(Books.BookPlayback.FinishedWithinSeconds, end * (1 - Books.BookPlayback.FinishedFraction))));
+    }
+
+    /// <summary>
+    /// Playing on from <paramref name="from"/> could reach <paramref name="to"/> by now: ahead by no more than four times
+    /// as fast as playing (the fastest speed offered) and <paramref name="slack"/> for reports that bunch up, or back by a skip or two.
+    /// </summary>
+    private static bool Follows(double from, DateTime fromAt, double to, DateTime now, double slack) =>
+        to - from <= (Math.Max(0, (now - fromAt).TotalSeconds) * 4) + slack && from - to <= 90;
+
+    /// <summary>
+    /// How far ahead the first report after a paused one can be: players don't all report as they resume, and one
+    /// reporting every 15 seconds at 3.5× is 53 seconds on by its next.
+    /// </summary>
+    private const double AfterAPause = 90;
 }
 
 /// <summary>What a player told remotes about itself in its progress reports, the latest of each.</summary>
@@ -201,6 +286,7 @@ public sealed partial class PlaybackSessions
 
         session.Warming = false;
         session.LastSeen = DateTime.UtcNow;
+        session.TakenUpAt = session.LastSeen;
         if (session.Transcode is { } transcode)
         {
             transcode.Warming = false;

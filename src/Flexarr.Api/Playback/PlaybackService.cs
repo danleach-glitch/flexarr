@@ -313,6 +313,7 @@ public sealed partial class PlaybackService(
             Warming = request.Prepare,
             OnUsed = request.Prepare ? Watching : null,
             Title = item.Title,
+            HoldsPlace = item.Kind == MediaKind.PodcastEpisode,
         });
 
         var start = request.StartPositionSeconds
@@ -473,6 +474,7 @@ public sealed partial class PlaybackService(
             FilePath = "",
             RemoteUrl = enclosure.AudioUrl,
             Container = enclosure.MimeType,
+            HoldsPlace = true,
             DurationSeconds = duration,
             Method = PlaybackMethod.DirectPlay,
             Subtitles = [],
@@ -525,6 +527,7 @@ public sealed partial class PlaybackService(
             CreditsStart = null,
             BookParts = parts,
             PlaysBooks = request.DeviceName is not null,
+            HoldsPlace = true,
             Warming = request.Prepare,
             Title = book.Title,
             // The name the device was given when it signed in ("Dan's iPhone") says which one better than its model.
@@ -541,8 +544,35 @@ public sealed partial class PlaybackService(
             [], null, [], null, false, [], summary, [], request.DeviceName is null ? null : manifest.NextInSeries, null, Speed: manifest.Speed, Book: manifest);
     }
 
-    public async Task ReportProgressAsync(PlaybackSession session, ProgressRequest progress, CancellationToken ct)
+    /// <summary>
+    /// Whether a report waits rather than being saved (see <see cref="PlaybackSession.Held"/>). Call once per report,
+    /// before <see cref="ReportProgressAsync"/>.
+    /// </summary>
+    public async Task<bool> HeldAsync(PlaybackSession session, ProgressRequest progress, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(progress);
+        if (!session.HoldsPlace)
+        {
+            return false;
+        }
+
+        var saved = session.HoldStarted ? null : await db.PlaybackStates.AsNoTracking()
+            .Where(p => p.UserId == session.ProfileId && p.MediaItemId == session.ItemId)
+            .Select(p => (double?)p.PositionSeconds).FirstOrDefaultAsync(ct);
+        return session.Held(progress, saved, DateTime.UtcNow);
+    }
+
+    /// <param name="held">What <see cref="HeldAsync"/> said of this report.</param>
+    public async Task ReportProgressAsync(PlaybackSession session, ProgressRequest progress, bool held, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(progress);
+        if (held)
+        {
+            return; // somewhere new, not listened to for long enough yet: the saved place stays
+        }
+
         if (session.BookParts is not null)
         {
             // A book's place is on its whole timeline, and kept by its own rules (see BookPlayback). An older app plays

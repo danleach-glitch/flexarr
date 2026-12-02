@@ -54,9 +54,9 @@ public class AudiobookPlaybackTests(FlexarrApiFactory factory) : IClassFixture<F
         Assert.Equal("audio/mpeg", file.Content.Headers.ContentType?.MediaType);
 
         // The session's progress is on the book's timeline, from that device.
-        (await Client().PostAsJsonAsync(Url($"/api/v1/playback/{info.SessionId}/progress"), new { positionSeconds = 950 })).EnsureSuccessStatusCode();
+        (await Client().PostAsJsonAsync(Url($"/api/v1/playback/{info.SessionId}/progress"), new { positionSeconds = 710 })).EnsureSuccessStatusCode();
         var progress = (await GetAsync<BookManifestDto>($"/api/v1/items/{book}/book")).Progress;
-        Assert.Equal((950.0, "Dan's iPhone"), (progress.PositionSeconds, progress.Device));
+        Assert.Equal((710.0, "Dan's iPhone"), (progress.PositionSeconds, progress.Device));
     }
 
     [Theory]
@@ -68,7 +68,12 @@ public class AudiobookPlaybackTests(FlexarrApiFactory factory) : IClassFixture<F
         var started = await Client().PostAsJsonAsync(Url("/api/v1/playback"), new { itemId = book, profile = new { audioCodecs = new[] { "aac", "mp3" } }, deviceName });
         var info = (await started.Content.ReadFromJsonAsync<PlaybackInfoDto>(Json))!;
 
-        (await Client().PostAsJsonAsync(Url($"/api/v1/playback/{info.SessionId}/progress"), new { positionSeconds = 600, ended = true })).EnsureSuccessStatusCode();
+        foreach (var position in new[] { 1150, 1175, 1181 }) // heard for long enough to count
+        {
+            (await Client().PostAsJsonAsync(Url($"/api/v1/playback/{info.SessionId}/progress"), new { positionSeconds = position })).EnsureSuccessStatusCode();
+        }
+
+        (await Client().PostAsJsonAsync(Url($"/api/v1/playback/{info.SessionId}/progress"), new { positionSeconds = 1200, ended = true })).EnsureSuccessStatusCode();
 
         Assert.Equal(finished, (await GetAsync<BookManifestDto>($"/api/v1/items/{book}/book")).Progress.Finished);
     }
@@ -183,6 +188,122 @@ public class AudiobookPlaybackTests(FlexarrApiFactory factory) : IClassFixture<F
 
         Assert.Equal(finished, progress.Finished);
         Assert.Equal(finished, progress.FinishedAt is not null);
+    }
+
+    [Fact]
+    public async Task ANewPlace_IsSavedOnlyOnceItsBeenHeardFor30Seconds()
+    {
+        var book = await SeedAsync(("book.m4b", "aac", 36000));
+        await PutProgressAsync(book, 5000, "iPhone", DateTime.UtcNow);
+        var session = await StartAsync(book);
+
+        Assert.Equal(5005, await ReportAsync(book, session, 5005)); // playing on from the saved place
+        Assert.Equal(5005, await ReportAsync(book, session, 9000)); // a chapter skipped in a pocket
+        Assert.Equal(5005, await ReportAsync(book, session, 9020));
+        Assert.Equal(9031, await ReportAsync(book, session, 9031)); // heard long enough to be meant
+    }
+
+    [Fact]
+    public async Task AScrubToTheEnd_DoesntFinishABook()
+    {
+        var book = await SeedAsync(("book.m4b", "aac", 36000));
+        await PutProgressAsync(book, 5000, "iPhone", DateTime.UtcNow);
+        var session = await StartAsync(book);
+        await ReportAsync(book, session, 5005);
+        await ReportAsync(book, session, 35990);
+
+        (await Client().PostAsJsonAsync(Url($"/api/v1/playback/{session}/progress"), new { positionSeconds = 36000, ended = true })).EnsureSuccessStatusCode();
+
+        var progress = (await GetAsync<BookManifestDto>($"/api/v1/items/{book}/book")).Progress;
+        Assert.Equal((false, 5005.0), (progress.Finished, progress.PositionSeconds));
+    }
+
+    [Fact]
+    public async Task AnEndFarFromTheSavedPlace_DoesntFinishABook_ButOneListenedOfflineDoes()
+    {
+        // A dropped stream the player took for the end, an hour and a half into a long book: the place stays.
+        var book = await SeedAsync(("book.m4b", "aac", 36000));
+        await PutProgressAsync(book, 5000, "iPhone", DateTime.UtcNow);
+        var session = await StartAsync(book);
+        await ReportAsync(book, session, 5005);
+        await ReportAsync(book, session, 5015);
+        (await Client().PostAsJsonAsync(Url($"/api/v1/playback/{session}/progress"), new { positionSeconds = 36000, ended = true })).EnsureSuccessStatusCode();
+        var progress = (await GetAsync<BookManifestDto>($"/api/v1/items/{book}/book")).Progress;
+        Assert.Equal((false, 5015.0), (progress.Finished, progress.PositionSeconds));
+
+        // Sent straight to the book, the same; but hours later (listened to offline) there was time to get there.
+        var now = DateTime.UtcNow;
+        var other = await SeedAsync(("other.m4b", "aac", 36000));
+        await PutProgressAsync(other, 5000, "iPhone", now.AddHours(-10));
+        var soon = await PutEndedAsync(other, now.AddHours(-10).AddMinutes(1));
+        Assert.Equal((false, 5000.0), (soon.Finished, soon.PositionSeconds));
+        Assert.True((await PutEndedAsync(other, now)).Finished);
+    }
+
+    [Fact]
+    public async Task ABookJumpedIntoItsLastMinutes_KeepsThePlace_ThenFinishes()
+    {
+        var book = await SeedAsync(("book.m4b", "aac", 36000));
+        await PutProgressAsync(book, 3600, "Dan's iPhone", DateTime.UtcNow);
+        var session = await StartAsync(book);
+        await ReportAsync(book, session, 3605);
+
+        // The last chapter, inside the last 2%: once heard for long enough, the place is kept, not yet finished.
+        await ReportAsync(book, session, 35500);
+        await ReportAsync(book, session, 35520);
+        Assert.Equal(35531, await ReportAsync(book, session, 35531));
+
+        (await Client().PostAsJsonAsync(Url($"/api/v1/playback/{session}/progress"), new { positionSeconds = 36000, ended = true })).EnsureSuccessStatusCode();
+        Assert.True((await GetAsync<BookManifestDto>($"/api/v1/items/{book}/book")).Progress.Finished);
+    }
+
+    [Fact]
+    public async Task ABookWithAFileGoneMissing_FinishesAtTheEndOfWhatsLeft()
+    {
+        var book = await SeedAsync(("01.mp3", "mp3", 18000), ("02.mp3", "mp3", 18000));
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FlexarrDbContext>();
+            await db.MediaFiles.Where(f => f.MediaItemId == book && f.Path.EndsWith("02.mp3")).ExecuteUpdateAsync(u => u.SetProperty(f => f.MissingSince, DateTime.UtcNow));
+        }
+
+        await PutProgressAsync(book, 17600, "Dan's iPhone", DateTime.UtcNow);
+        var session = await StartAsync(book);
+        await ReportAsync(book, session, 17605);
+        (await Client().PostAsJsonAsync(Url($"/api/v1/playback/{session}/progress"), new { positionSeconds = 18000, ended = true })).EnsureSuccessStatusCode();
+
+        Assert.True((await GetAsync<BookManifestDto>($"/api/v1/items/{book}/book")).Progress.Finished);
+    }
+
+    [Fact]
+    public async Task AnOfflineListenToTheEnd_Finishes_ThoughAnotherDeviceSavedAPlaceJustBefore()
+    {
+        var book = await SeedAsync(("book.m4b", "aac", 36000));
+        var now = DateTime.UtcNow;
+        await PutProgressAsync(book, 5000, "Web", now.AddMinutes(-2)); // the old place, opened in a browser a moment ago
+
+        Assert.True((await PutEndedAsync(book, now)).Finished); // hours on a plane, sent on landing
+    }
+
+    private async Task<BookProgressDto> PutEndedAsync(Guid book, DateTime at)
+    {
+        var response = await Client().PutAsJsonAsync(Url($"/api/v1/items/{book}/progress"), new { positionSeconds = 36000, device = "iPhone", recordedAt = at, ended = true });
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<BookProgressDto>(Json))!;
+    }
+
+    private async Task<string> StartAsync(Guid book)
+    {
+        var started = await Client().PostAsJsonAsync(Url("/api/v1/playback"), new { itemId = book, profile = new { audioCodecs = new[] { "aac", "mp3" } }, deviceName = "Dan's iPhone" });
+        started.EnsureSuccessStatusCode();
+        return (await started.Content.ReadFromJsonAsync<PlaybackInfoDto>(Json))!.SessionId;
+    }
+
+    /// <summary>Reports a place on the session; the book's saved place afterwards.</summary>
+    private async Task<double> ReportAsync(Guid book, string session, double position)
+    {
+        (await Client().PostAsJsonAsync(Url($"/api/v1/playback/{session}/progress"), new { positionSeconds = position })).EnsureSuccessStatusCode();
+        return (await GetAsync<BookManifestDto>($"/api/v1/items/{book}/book")).Progress.PositionSeconds;
     }
 
     [Fact]
