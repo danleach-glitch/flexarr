@@ -257,6 +257,24 @@ public class AudiobookPlaybackTests(FlexarrApiFactory factory) : IClassFixture<F
         Assert.True((await GetAsync<BookManifestDto>($"/api/v1/items/{book}/book")).Progress.Finished);
     }
 
+    [Fact]
+    public async Task ABookWithAFileGoneMissing_FinishesAtTheEndOfWhatsLeft()
+    {
+        var book = await SeedAsync(("01.mp3", "mp3", 18000), ("02.mp3", "mp3", 18000));
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FlexarrDbContext>();
+            await db.MediaFiles.Where(f => f.MediaItemId == book && f.Path.EndsWith("02.mp3")).ExecuteUpdateAsync(u => u.SetProperty(f => f.MissingSince, DateTime.UtcNow));
+        }
+
+        await PutProgressAsync(book, 17600, "Dan's iPhone", DateTime.UtcNow);
+        var session = await StartAsync(book);
+        await ReportAsync(book, session, 17605);
+        (await Client().PostAsJsonAsync(Url($"/api/v1/playback/{session}/progress"), new { positionSeconds = 18000, ended = true })).EnsureSuccessStatusCode();
+
+        Assert.True((await GetAsync<BookManifestDto>($"/api/v1/items/{book}/book")).Progress.Finished);
+    }
+
     private async Task<BookProgressDto> PutEndedAsync(Guid book, DateTime at)
     {
         var response = await Client().PutAsJsonAsync(Url($"/api/v1/items/{book}/progress"), new { positionSeconds = 36000, device = "iPhone", recordedAt = at, ended = true });

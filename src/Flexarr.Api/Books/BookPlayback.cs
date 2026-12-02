@@ -140,7 +140,8 @@ public static class BookPlayback
             }
 
             var position = Math.Clamp(request.PositionSeconds, 0, length);
-            var canFinish = state is not { Watched: false } || !IsFinished(position, length, request.Ended) || CouldFinish(state, length, at);
+            var canFinish = state is not { Watched: false } || !IsFinished(position, length, request.Ended)
+                || CouldFinish(state, Math.Min(length, await PlayableSecondsAsync(db, bookId, ct) is > 0 and var playable ? playable : length), at);
             if (!canFinish && request.Ended)
             {
                 // A player that lost its stream can take that for the end: listening since the saved place couldn't
@@ -169,6 +170,14 @@ public static class BookPlayback
             }
         }
     }
+
+    /// <summary>
+    /// How long the files a player gets last (see <see cref="PartsAsync"/>): less than the book's length when one has gone
+    /// missing or can't be read since it was put together, and a player's end is the end of these.
+    /// </summary>
+    private static Task<double> PlayableSecondsAsync(FlexarrDbContext db, Guid bookId, CancellationToken ct) =>
+        db.MediaFiles.Where(f => f.MediaItemId == bookId && f.BookOrder != null && f.ProbeError == null && f.MissingSince == null)
+            .SumAsync(f => f.DurationSeconds ?? 0, ct);
 
     /// <summary>
     /// Listening on from the saved place could have reached the end by <paramref name="at"/>: at four times as fast as
