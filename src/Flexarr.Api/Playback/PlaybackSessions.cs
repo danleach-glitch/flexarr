@@ -123,6 +123,64 @@ public sealed class PlaybackSession
             _judgedAt = now;
         }
     }
+
+    /// <summary>
+    /// A book or podcast episode: a place is saved only once it's been listened from for <see cref="HeardSeconds"/>,
+    /// so a stray tap in a pocket (a chapter skipped, a scrub, an episode started) doesn't move where it's kept.
+    /// </summary>
+    public bool HoldsPlace { get; init; }
+
+    /// <summary>How much has to be heard from a new place before it's saved.</summary>
+    public const double HeardSeconds = 30;
+
+    /// <summary>The place has been judged at least once, so <see cref="Held"/> needs no saved place any more.</summary>
+    public bool HoldStarted { get; private set; }
+
+    private double _holdLast;
+    private DateTime _holdLastAt;
+    private bool _holdLastPaused;
+    private double? _heardFrom;
+
+    /// <summary>
+    /// For a <see cref="HoldsPlace"/> playback, whether this report waits rather than being saved: it's somewhere new
+    /// (not where the last report, or for the first one the saved place, could have played on to) and less than
+    /// <see cref="HeardSeconds"/> has been heard from there. An ended report waits too while the place it ended from
+    /// does, but its own position isn't judged: players send the length there, and a podcast's is often a guess.
+    /// </summary>
+    /// <param name="saved">The saved place, for the first report; null when there's none.</param>
+    public bool Held(ProgressRequest progress, double? saved, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(progress);
+        lock (this)
+        {
+            if (progress.Ended)
+            {
+                return HoldStarted ? _heardFrom is not null : saved is null;
+            }
+
+            var position = progress.PositionSeconds;
+            var (from, fromAt, paused) = HoldStarted ? (_holdLast, _holdLastAt, _holdLastPaused) : (saved, Created, false);
+            if (from is not { } before || !Follows(before, paused ? now : fromAt, position, now))
+            {
+                _heardFrom = position;
+            }
+            else if (_heardFrom is { } heard && position - heard >= HeardSeconds)
+            {
+                _heardFrom = null;
+            }
+
+            HoldStarted = true;
+            (_holdLast, _holdLastAt, _holdLastPaused) = (position, now, progress.Paused);
+            return _heardFrom is not null;
+        }
+    }
+
+    /// <summary>
+    /// Playing on from <paramref name="from"/> could reach <paramref name="to"/> by now: ahead by no more than four times
+    /// as fast as playing (the fastest speed offered) and a little for reports that bunch up, or back by a skip or two.
+    /// </summary>
+    private static bool Follows(double from, DateTime fromAt, double to, DateTime now) =>
+        to - from <= (Math.Max(0, (now - fromAt).TotalSeconds) * 4) + 30 && from - to <= 90;
 }
 
 /// <summary>What a player told remotes about itself in its progress reports, the latest of each.</summary>

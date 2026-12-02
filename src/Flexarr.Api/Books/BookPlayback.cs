@@ -139,6 +139,14 @@ public static class BookPlayback
                 return Progress(state);
             }
 
+            var position = Math.Clamp(request.PositionSeconds, 0, length);
+            if (state is { Watched: false } && IsFinished(position, length, request.Ended) && !CouldFinish(state, length, at))
+            {
+                // A player that lost its stream can take that for the end: listening since the saved place couldn't
+                // have got there, so the place stays rather than the book going back to its start.
+                return Progress(state);
+            }
+
             var added = state is null;
             if (state is null)
             {
@@ -146,7 +154,7 @@ public static class BookPlayback
                 db.PlaybackStates.Add(state);
             }
 
-            Apply(state, Math.Clamp(request.PositionSeconds, 0, length), length, request.Ended, at, request.Device);
+            Apply(state, position, length, request.Ended, at, request.Device);
             try
             {
                 await db.SaveChangesAsync(ct);
@@ -158,6 +166,20 @@ public static class BookPlayback
                 db.Entry(state).State = EntityState.Detached;
             }
         }
+    }
+
+    /// <summary>
+    /// Listening on from the saved place could have reached the end by <paramref name="at"/>: at four times as fast as
+    /// playing (the fastest speed offered), with two minutes to spare.
+    /// </summary>
+    public static bool CouldFinish(PlaybackState state, double duration, DateTime at)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var finishesAt = duration >= FinishedWithinSeconds * 10
+            ? Math.Min(duration * FinishedFraction, duration - FinishedWithinSeconds)
+            : duration * FinishedFraction;
+        var listened = Math.Max(0, (at - state.LastPlayedAt).TotalSeconds);
+        return state.PositionSeconds + (listened * 4) + FinishedWithinSeconds >= finishesAt;
     }
 
     /// <summary>
