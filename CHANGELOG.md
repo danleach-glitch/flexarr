@@ -8,6 +8,11 @@ What's changed in Flexarr, newest first. Changes not yet in a version are under 
 
 - **Coming soon** on Home and on a shows library's Browse gives a show one card when several of its episodes come out the same day ("S1E1–E7, 7 episodes"), so a season arriving at once no longer fills the row.
 
+### Music, audiobooks and podcasts
+
+- A stray tap no longer moves where you are in an audiobook or podcast episode. When you skip to a chapter, scrub, or start a new episode, your place is only saved once you've listened for 30 seconds there. Until then, your old place is kept.
+- An audiobook no longer jumps back to the start when its stream drops part way through. The iPhone, iPad and Apple TV apps carry on from where it stopped. If any app reports the end of a book from a place nowhere near the end, your place is kept instead.
+
 ## 0.68.0 · 29 November 2026
 
 ### Apple TV

@@ -200,6 +200,10 @@ final class MusicPlayer {
     @ObservationIgnored private var interruptionObserver: NSObjectProtocol?
     @ObservationIgnored private let nowPlaying = NowPlaying()
     @ObservationIgnored private var lastReport = Date.distantPast
+    /// The file or stream the player was last given, to open again after it stopped short (see `stoppedShort`).
+    @ObservationIgnored private var lastSource: (url: URL, type: String?)?
+    /// Where a book or episode last stopped short of its end, and which it was.
+    @ObservationIgnored private var shortStop: (itemId: String, place: Double)?
     /// The progress reports sent so far, one after another, so they reach the server in order.
     @ObservationIgnored private var reports: Task<Void, Never>?
     @ObservationIgnored private var lastNowPlayingTime = Date.distantPast
@@ -1146,6 +1150,7 @@ final class MusicPlayer {
     /// An item for a track's file or stream; speech keeps its pitch at other speeds. `type` names what a file sent as
     /// it is holds, for servers that send FLAC and MP3 without saying so (before 0.53).
     private func item(url: URL, type: String? = nil) -> AVPlayerItem {
+        lastSource = (url, type)
         // The file a book's page got ready, already loading.
         let warmed = warmAsset?.url == url ? warmAsset?.asset : nil
         warmAsset = nil
@@ -1262,6 +1267,7 @@ final class MusicPlayer {
     }
 
     private func trackEnded() {
+        if stoppedShort() { return }
         if isBook { return bookFileEnded() }
         if isPlayingOffline, recordsHistory, let track = current {
             // Heard through with no session: the play goes to the server when there's a connection.
@@ -1328,6 +1334,45 @@ final class MusicPlayer {
             index = 0
             startCurrent()
         }
+    }
+
+    /// How far short of a file's end "played to the end" can come and still be its end.
+    private static let endSlack: Double = 5
+
+    /// AVPlayer says a stream played to the end when its connection drops part way through, too, which would finish a
+    /// book or episode where it stopped (and send a book back to its start). So an end well short of the file's own
+    /// plays on from the same place. Stopping short there again is the end after all for an episode (a podcast's
+    /// length is often a guess), but a book's lengths are measured, so it stays paused there, its place kept.
+    /// True when it's been dealt with here.
+    private func stoppedShort() -> Bool {
+        guard isBook || isPodcast, let track = current, let item = player.currentItem, let source = lastSource else { return false }
+        let reached = item.currentTime().seconds
+        var length = item.duration.seconds
+        if isBook, let timeline = bookTimeline, timeline.files.indices.contains(bookFile) { length = timeline.files[bookFile].durationSeconds }
+        guard reached.isFinite, length.isFinite, length > 0, reached < length - Self.endSlack else {
+            shortStop = nil
+            return false
+        }
+        let place = position
+        let again = shortStop.map { $0.itemId == track.id && abs($0.place - place) < 10 } ?? false
+        log.warning("Stopped short of the end", ["playbackId": playbackId, "reached": String(Int(reached)), "length": String(Int(length)),
+                                                 "again": again ? "yes" : "no"])
+        if again {
+            shortStop = nil
+            guard isBook else { return false }
+            errorMessage = t("This track couldn’t be played.")
+            return true
+        }
+        shortStop = (track.id, place)
+        if isBook {
+            clearItem()
+            loadBookFile(at: place, play: true)
+        } else {
+            attach(self.item(url: source.url, type: source.type))
+            player.seek(to: CMTime(seconds: place, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+            player.play()
+        }
+        return true
     }
 
     private func trackFailed(_ reason: String?) {
