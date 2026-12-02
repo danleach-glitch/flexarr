@@ -114,11 +114,17 @@ public static class BookEndpoints
         });
 
         item.MapPut("/progress", async (Guid id, BookProgressRequest request, FlexarrDbContext db, CurrentProfile profile, PlaybackSessions sessions,
-            BookFileConverter converter, CancellationToken ct) =>
+            BookFileConverter converter, Authentication.SignIns signIns, CancellationToken ct) =>
         {
             if (!double.IsFinite(request.PositionSeconds))
             {
                 return Results.BadRequest();
+            }
+
+            // Named as its playbacks are (the name it was given when it signed in), so its places are known as its own.
+            if (profile.SignInId is { } signedIn && signIns.List().FirstOrDefault(s => s.Id == signedIn)?.Name is { Length: > 0 } name)
+            {
+                request = request with { Device = name };
             }
 
             if (await BookPlayback.RecordAsync(db, id, profile.Id, request, ct) is not { } progress)

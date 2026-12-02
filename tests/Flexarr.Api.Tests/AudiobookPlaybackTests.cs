@@ -275,6 +275,16 @@ public class AudiobookPlaybackTests(FlexarrApiFactory factory) : IClassFixture<F
         Assert.True((await GetAsync<BookManifestDto>($"/api/v1/items/{book}/book")).Progress.Finished);
     }
 
+    [Fact]
+    public async Task AnOfflineListenToTheEnd_Finishes_ThoughAnotherDeviceSavedAPlaceJustBefore()
+    {
+        var book = await SeedAsync(("book.m4b", "aac", 36000));
+        var now = DateTime.UtcNow;
+        await PutProgressAsync(book, 5000, "Web", now.AddMinutes(-2)); // the old place, opened in a browser a moment ago
+
+        Assert.True((await PutEndedAsync(book, now)).Finished); // hours on a plane, sent on landing
+    }
+
     private async Task<BookProgressDto> PutEndedAsync(Guid book, DateTime at)
     {
         var response = await Client().PutAsJsonAsync(Url($"/api/v1/items/{book}/progress"), new { positionSeconds = 36000, device = "iPhone", recordedAt = at, ended = true });

@@ -140,7 +140,9 @@ public static class BookPlayback
             }
 
             var position = Math.Clamp(request.PositionSeconds, 0, length);
+            // Judged only against this device's own place: another's says nothing of how far this one got offline.
             var canFinish = state is not { Watched: false } || !IsFinished(position, length, request.Ended)
+                || (request.Device is { Length: > 0 } device && state.Device is { Length: > 0 } && !string.Equals(Trimmed(device), state.Device, StringComparison.Ordinal))
                 || CouldFinish(state, Math.Min(length, await PlayableSecondsAsync(db, bookId, ct) is > 0 and var playable ? playable : length), at);
             if (!canFinish && request.Ended)
             {
@@ -203,7 +205,7 @@ public static class BookPlayback
         ArgumentNullException.ThrowIfNull(state);
         state.LastPlayedAt = at;
         state.DurationSeconds = duration;
-        state.Device = device is { Length: > 0 } d ? (d.Length > 100 ? d[..100] : d) : state.Device;
+        state.Device = device is { Length: > 0 } d ? Trimmed(d) : state.Device;
         if (canFinish && IsFinished(position, duration, ended))
         {
             if (!state.Watched)
@@ -221,6 +223,9 @@ public static class BookPlayback
             state.PositionSeconds = position;
         }
     }
+
+    /// <summary>A device's name as it's kept: at most 100 characters.</summary>
+    private static string Trimmed(string device) => device.Length > 100 ? device[..100] : device;
 
     /// <summary>Marks a book finished (now) or not; not finished forgets the place too, and when it was finished.</summary>
     public static async Task<bool> SetFinishedAsync(FlexarrDbContext db, Guid bookId, string profileId, bool finished, CancellationToken ct)
