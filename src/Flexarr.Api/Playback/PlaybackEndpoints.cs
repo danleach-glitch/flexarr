@@ -529,9 +529,12 @@ public static partial class PlaybackEndpoints
             }
 
             session.Judge(progress, DateTime.UtcNow);
-            events.Observe(session, progress);
+            sessions.Used(session); // first, so a playback got ready ahead of Play is judged from when it started
+            var held = await playback.HeldAsync(session, progress, ct);
+            // An end the hold ignores (a scrub to the end in a pocket) isn't announced as one either.
+            events.Observe(session, held && progress.Ended ? progress with { Ended = false } : progress);
             sessions.Reported(session, progress);
-            await playback.ReportProgressAsync(session, progress, ct);
+            await playback.ReportProgressAsync(session, progress, held, ct);
             return Results.NoContent();
         });
 
