@@ -141,11 +141,19 @@ public sealed class PlaybackSession
     private bool _holdLastPaused;
     private double? _heardFrom;
 
+    /// <summary>Where listening was before the jump that started the hold; null when it began from nothing saved.</summary>
+    private double? _jumpedFrom;
+
+    /// <summary>A jump from this close to the end is skipping the last of it (an outro, the credits), not a stray tap.</summary>
+    public const double SkippingTheEndSeconds = 600;
+
     /// <summary>
     /// For a <see cref="HoldsPlace"/> playback, whether this report waits rather than being saved: it's somewhere new
     /// (not where the last report, or for the first one the saved place, could have played on to) and less than
-    /// <see cref="HeardSeconds"/> has been heard from there. An ended report waits too while the place it ended from
-    /// does, but its own position isn't judged: players send the length there, and a podcast's is often a guess.
+    /// <see cref="HeardSeconds"/> has been heard from there. An ended report's own position isn't judged (players send
+    /// the length there, and a podcast's is often a guess): it waits only while a jump from the middle does, so a scrub
+    /// in a pocket doesn't finish a book. Listening heard from the start, skipping the last few minutes, or a podcast
+    /// moved to its last minutes on purpose all end as they say.
     /// </summary>
     /// <param name="saved">The saved place, for the first report; null when there's none.</param>
     public bool Held(ProgressRequest progress, double? saved, DateTime now)
@@ -155,7 +163,7 @@ public sealed class PlaybackSession
         {
             if (progress.Ended)
             {
-                return HoldStarted ? _heardFrom is not null : saved is null;
+                return HoldStarted && _heardFrom is not null && _jumpedFrom is { } jumpedFrom && !EndsOnPurpose(jumpedFrom);
             }
 
             var position = progress.PositionSeconds;
@@ -163,6 +171,7 @@ public sealed class PlaybackSession
             if (from is not { } before || !Follows(before, paused ? now : fromAt, position, now))
             {
                 _heardFrom = position;
+                _jumpedFrom = from;
             }
             else if (_heardFrom is { } heard && position - heard >= HeardSeconds)
             {
@@ -173,6 +182,15 @@ public sealed class PlaybackSession
             (_holdLast, _holdLastAt, _holdLastPaused) = (position, now, progress.Paused);
             return _heardFrom is not null;
         }
+    }
+
+    /// <summary>An end after a jump from <paramref name="jumpedFrom"/> that was meant: from near the end, or a podcast's moved to its last minutes.</summary>
+    private bool EndsOnPurpose(double jumpedFrom)
+    {
+        var end = DurationSeconds;
+        return end > 0
+            && (end - jumpedFrom <= SkippingTheEndSeconds
+                || (BookParts is null && end - _holdLast <= Math.Max(Books.BookPlayback.FinishedWithinSeconds, end * (1 - Books.BookPlayback.FinishedFraction))));
     }
 
     /// <summary>

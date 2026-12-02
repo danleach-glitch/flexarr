@@ -1,0 +1,73 @@
+using Flexarr.Api.Books;
+using Flexarr.Api.Playback;
+using Flexarr.Streaming;
+
+namespace Flexarr.Api.Tests;
+
+/// <summary>A book's or podcast episode's place is held until it's been heard from (see <see cref="PlaybackSession.Held"/>).</summary>
+public class PlaybackHoldTests
+{
+    private static readonly DateTime Start = new(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void APodcastSkippedToItsLastSeconds_EndsAsItSays()
+    {
+        var session = Podcast(3600);
+        Assert.False(session.Held(new ProgressRequest(1800), 1795, Start));
+        Assert.True(session.Held(new ProgressRequest(3580), null, Start.AddSeconds(10))); // scrubbed to the outro
+
+        Assert.False(session.Held(new ProgressRequest(3600, Ended: true), null, Start.AddSeconds(30)));
+    }
+
+    [Fact]
+    public void SkippingTheLastFewMinutes_EndsABookToo()
+    {
+        var session = Book(36000);
+        Assert.False(session.Held(new ProgressRequest(35500), 35495, Start));
+        Assert.True(session.Held(new ProgressRequest(35970), null, Start.AddSeconds(10)));
+
+        Assert.False(session.Held(new ProgressRequest(36000, Ended: true), null, Start.AddSeconds(20)));
+    }
+
+    [Fact]
+    public void AScrubFromTheMiddleToTheEnd_DoesntEndABookOrAPodcast()
+    {
+        foreach (var session in new[] { Book(36000), Podcast(36000) })
+        {
+            Assert.False(session.Held(new ProgressRequest(5000), 4995, Start));
+            Assert.True(session.Held(new ProgressRequest(30000), null, Start.AddSeconds(10)));
+
+            Assert.True(session.Held(new ProgressRequest(36000, Ended: true), null, Start.AddSeconds(20)));
+        }
+    }
+
+    [Fact]
+    public void AShortEpisodeHeardFromTheStart_Ends()
+    {
+        var session = Podcast(25);
+        Assert.True(session.Held(new ProgressRequest(10), null, Start)); // nothing saved: held until heard for a while
+
+        Assert.False(session.Held(new ProgressRequest(25, Ended: true), null, Start.AddSeconds(15)));
+    }
+
+    private static PlaybackSession Podcast(double duration) => Session(duration, book: false);
+
+    private static PlaybackSession Book(double duration) => Session(duration, book: true);
+
+    private static PlaybackSession Session(double duration, bool book) => new()
+    {
+        Id = "s",
+        ItemId = Guid.NewGuid(),
+        ProfileId = "owner",
+        FileId = Guid.Empty,
+        FilePath = "",
+        Container = null,
+        DurationSeconds = duration,
+        Method = PlaybackMethod.DirectPlay,
+        Subtitles = [],
+        CreditsStart = null,
+        BookParts = book ? [new BookPart(0, Guid.Empty, "", 0, duration, "mp4", "aac", 0, false)] : null,
+        HoldsPlace = true,
+        Created = Start,
+    };
+}
