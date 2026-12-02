@@ -1341,15 +1341,17 @@ final class MusicPlayer {
 
     /// AVPlayer says a stream played to the end when its connection drops part way through, too, which would finish a
     /// book or episode where it stopped (and send a book back to its start). So an end well short of the file's own
-    /// plays on from the same place. Stopping short there again is the end after all for an episode (a podcast's
-    /// length is often a guess), but a book's lengths are measured, so it stays paused there, its place kept.
-    /// True when it's been dealt with here.
+    /// (by the player's reckoning and, for a book, the server's measure too) plays on from the same place. Stopping
+    /// short there again is the file's real end after all (its length was misread), and it goes on as usual; the
+    /// server still keeps a book's place if that "end" was nowhere near it. A downloaded file can't drop, so it's
+    /// left alone. True when it's been dealt with here.
     private func stoppedShort() -> Bool {
-        guard isBook || isPodcast, let track = current, let item = player.currentItem, let source = lastSource else { return false }
+        guard isBook || isPodcast, !isPlayingOffline, let track = current, let item = player.currentItem, let source = lastSource else { return false }
         let reached = item.currentTime().seconds
-        var length = item.duration.seconds
-        if isBook, let timeline = bookTimeline, timeline.files.indices.contains(bookFile) { length = timeline.files[bookFile].durationSeconds }
-        guard reached.isFinite, length.isFinite, length > 0, reached < length - Self.endSlack else {
+        var lengths = [item.duration.seconds]
+        if isBook, let timeline = bookTimeline, timeline.files.indices.contains(bookFile) { lengths.append(timeline.files[bookFile].durationSeconds) }
+        let known = lengths.filter { $0.isFinite && $0 > 0 }
+        guard reached.isFinite, !known.isEmpty, known.allSatisfy({ reached < $0 - Self.endSlack }), let length = known.min() else {
             shortStop = nil
             return false
         }
@@ -1359,9 +1361,7 @@ final class MusicPlayer {
                                                  "again": again ? "yes" : "no"])
         if again {
             shortStop = nil
-            guard isBook else { return false }
-            errorMessage = t("This track couldn’t be played.")
-            return true
+            return false
         }
         shortStop = (track.id, place)
         if isBook {
