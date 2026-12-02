@@ -140,7 +140,8 @@ public static class BookPlayback
             }
 
             var position = Math.Clamp(request.PositionSeconds, 0, length);
-            if (state is { Watched: false } && IsFinished(position, length, request.Ended) && !CouldFinish(state, length, at))
+            var canFinish = state is not { Watched: false } || !IsFinished(position, length, request.Ended) || CouldFinish(state, length, at);
+            if (!canFinish && request.Ended)
             {
                 // A player that lost its stream can take that for the end: listening since the saved place couldn't
                 // have got there, so the place stays rather than the book going back to its start.
@@ -154,7 +155,8 @@ public static class BookPlayback
                 db.PlaybackStates.Add(state);
             }
 
-            Apply(state, position, length, request.Ended, at, request.Device);
+            // A place in the last minutes reached by a jump is kept, not yet finished: the next report, from there, can finish it.
+            Apply(state, position, length, request.Ended, at, request.Device, canFinish);
             try
             {
                 await db.SaveChangesAsync(ct);
@@ -186,13 +188,14 @@ public static class BookPlayback
     /// A place in a book onto its state: finished near the end (counting a play, unless it was finished already), or
     /// the place, kept even near the start, since books are listened to in short sittings.
     /// </summary>
-    public static void Apply(PlaybackState state, double position, double duration, bool ended, DateTime at, string? device)
+    /// <param name="canFinish">False to keep a place near the end as a place.</param>
+    public static void Apply(PlaybackState state, double position, double duration, bool ended, DateTime at, string? device, bool canFinish = true)
     {
         ArgumentNullException.ThrowIfNull(state);
         state.LastPlayedAt = at;
         state.DurationSeconds = duration;
         state.Device = device is { Length: > 0 } d ? (d.Length > 100 ? d[..100] : d) : state.Device;
-        if (IsFinished(position, duration, ended))
+        if (canFinish && IsFinished(position, duration, ended))
         {
             if (!state.Watched)
             {

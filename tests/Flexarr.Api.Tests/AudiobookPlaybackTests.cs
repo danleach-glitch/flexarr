@@ -240,6 +240,23 @@ public class AudiobookPlaybackTests(FlexarrApiFactory factory) : IClassFixture<F
         Assert.True((await PutEndedAsync(other, now)).Finished);
     }
 
+    [Fact]
+    public async Task ABookJumpedIntoItsLastMinutes_KeepsThePlace_ThenFinishes()
+    {
+        var book = await SeedAsync(("book.m4b", "aac", 36000));
+        await PutProgressAsync(book, 3600, "Dan's iPhone", DateTime.UtcNow);
+        var session = await StartAsync(book);
+        await ReportAsync(book, session, 3605);
+
+        // The last chapter, inside the last 2%: once heard for long enough, the place is kept, not yet finished.
+        await ReportAsync(book, session, 35500);
+        await ReportAsync(book, session, 35520);
+        Assert.Equal(35531, await ReportAsync(book, session, 35531));
+
+        (await Client().PostAsJsonAsync(Url($"/api/v1/playback/{session}/progress"), new { positionSeconds = 36000, ended = true })).EnsureSuccessStatusCode();
+        Assert.True((await GetAsync<BookManifestDto>($"/api/v1/items/{book}/book")).Progress.Finished);
+    }
+
     private async Task<BookProgressDto> PutEndedAsync(Guid book, DateTime at)
     {
         var response = await Client().PutAsJsonAsync(Url($"/api/v1/items/{book}/progress"), new { positionSeconds = 36000, device = "iPhone", recordedAt = at, ended = true });
