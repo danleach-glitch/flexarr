@@ -65,6 +65,9 @@ public sealed class PlaybackSession
     /// </summary>
     public bool Warming { get; set; }
 
+    /// <summary>When a playback got ready ahead of Play was taken up by a player; null for one that wasn't got ready.</summary>
+    public DateTime? TakenUpAt { get; set; }
+
     /// <summary>The title, for the log line once a playback got ready ahead of Play is taken up.</summary>
     public string? Title { get; init; }
 
@@ -167,7 +170,7 @@ public sealed class PlaybackSession
             }
 
             var position = progress.PositionSeconds;
-            var (from, fromAt, paused) = HoldStarted ? (_holdLast, _holdLastAt, _holdLastPaused) : (saved, Created, false);
+            var (from, fromAt, paused) = HoldStarted ? (_holdLast, _holdLastAt, _holdLastPaused) : (saved, TakenUpAt ?? Created, false);
             if (from is not { } before || !Follows(before, paused ? now : fromAt, position, now))
             {
                 _heardFrom = position;
@@ -277,6 +280,7 @@ public sealed partial class PlaybackSessions
 
         session.Warming = false;
         session.LastSeen = DateTime.UtcNow;
+        session.TakenUpAt = session.LastSeen;
         if (session.Transcode is { } transcode)
         {
             transcode.Warming = false;

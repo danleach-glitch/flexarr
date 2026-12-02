@@ -50,6 +50,15 @@ public class PlaybackHoldTests
         Assert.False(session.Held(new ProgressRequest(25, Ended: true), null, Start.AddSeconds(15)));
     }
 
+    [Fact]
+    public void APlaybackGotReadyAheadOfPlay_IsJudgedFromWhenPlayStarted()
+    {
+        var session = Book(36000);
+        session.TakenUpAt = Start.AddMinutes(20); // got ready when the book's page opened, played 20 minutes later
+
+        Assert.True(session.Held(new ProgressRequest(9000), 5000, Start.AddMinutes(20).AddSeconds(5)));
+    }
+
     private static PlaybackSession Podcast(double duration) => Session(duration, book: false);
 
     private static PlaybackSession Book(double duration) => Session(duration, book: true);
