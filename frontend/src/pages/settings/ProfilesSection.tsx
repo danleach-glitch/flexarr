@@ -189,9 +189,10 @@ function ProfileForm({
     requestFilmsLibraryId: profile?.requestFilmsLibraryId ?? null,
   })
   const [autoRequest, setAutoRequest] = useState(profile?.autoRequestWatchlist ?? false)
-  // Only kinds with a choice left once the hidden libraries are taken out.
-  const requestFields = requestRows.map((r) => ({ ...r, choices: requestChoices(destinations, r.mediaType, hidden) })).filter((r) => r.choices.length > 1)
-  // Music asks only when the profile can see more than one music library Lidarr adds to.
+  // Kinds the profile can request into once the hidden libraries are taken out: a choice with two or more, and just
+  // the name with one, so it's plain where its requests land.
+  const requestFields = requestRows.map((r) => ({ ...r, choices: requestChoices(destinations, r.mediaType, hidden) })).filter((r) => r.choices.length > 0)
+  // Music likewise, among the music libraries Lidarr adds to that the profile can see.
   const musicChoices = musicDestinations.filter((d) => !hidden.includes(d.id))
   const [musicLibrary, setMusicLibrary] = useState(profile?.requestMusicLibraryId ?? null)
   const [picture, setPicture] = useState<File | null>()
@@ -425,19 +426,32 @@ function ProfileForm({
         </fieldset>
       )}
       {/* A profile with an age limit doesn't request: Seerr's titles have no ages Flexarr can check. */}
-      {(requestFields.length > 0 || musicChoices.length > 1) && maxRatingAge === null && (
+      {(requestFields.length > 0 || musicChoices.length > 0) && maxRatingAge === null && (
         <fieldset className="profile-section profile-libraries">
           <legend className="visually-hidden">{t('Requests')}</legend>
           <span className="setting-text">
             <strong>{profile ? t('Where {name}’s requests go', { name: profile.name }) : t('Where this profile’s requests go')}</strong>
           </span>
           <div className="profile-library-list">
-            {requestFields.map((r) => (
-              <label key={r.key} className="profile-library">
-                <span>{r.label}</span>
-                <RequestLibrarySelect choices={r.choices} value={requestLibraries[r.key]} onChange={(id) => setRequestLibraryIds({ ...requestLibraries, [r.key]: id })} />
-              </label>
-            ))}
+            {requestFields.map((r) =>
+              r.choices.length === 1 ? (
+                <div key={r.key} className="profile-library">
+                  <span>{r.label}</span>
+                  <span className="profile-library-only">{r.choices[0].name}</span>
+                </div>
+              ) : (
+                <label key={r.key} className="profile-library">
+                  <span>{r.label}</span>
+                  <RequestLibrarySelect choices={r.choices} value={requestLibraries[r.key]} onChange={(id) => setRequestLibraryIds({ ...requestLibraries, [r.key]: id })} />
+                </label>
+              ),
+            )}
+            {musicChoices.length === 1 && (
+              <div className="profile-library">
+                <span>{t('New music goes to')}</span>
+                <span className="profile-library-only">{musicChoices[0].name}</span>
+              </div>
+            )}
             {musicChoices.length > 1 && (
               <label className="profile-library">
                 <span>{t('New music goes to')}</span>

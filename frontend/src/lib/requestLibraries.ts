@@ -6,6 +6,14 @@ export function requestChoices(destinations: RequestDestination[], mediaType: Re
   return destinations.filter((d) => d.mediaType === mediaType && !hiddenLibraryIds.includes(d.id))
 }
 
+/**
+ * Where a profile's requests of a kind go when it hasn't chosen (or its choice is gone): Seerr's default library if
+ * the profile sees it, else the first it sees. The server picks the same way.
+ */
+export function requestFallback<T extends { isDefault: boolean }>(choices: T[]): T | undefined {
+  return choices.find((d) => d.isDefault) ?? choices[0]
+}
+
 /** Whether there's anything to choose: two or more libraries of a kind. */
 export function hasRequestChoice(destinations: RequestDestination[], hiddenLibraryIds: string[]) {
   return (['tv', 'movie'] as const).some((t) => requestChoices(destinations, t, hiddenLibraryIds).length > 1)

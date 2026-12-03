@@ -1645,6 +1645,15 @@
   cursor: pointer;
 }
 
+.profile-library-only {
+  color: var(--usher);
+  text-align: end;
+}
+
+div.profile-library {
+  cursor: default;
+}
+
 .profile-form > .form-actions {
   margin-top: 4px;
   padding-top: 16px;
