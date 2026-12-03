@@ -1,4 +1,5 @@
 import type { RequestDestination } from '../api/client'
+import type { Library, LibraryType } from '../api/types'
 import { t } from '../i18n'
 
 /** The libraries a profile's requests of one kind could go to: those Seerr can add to that it can see. */
@@ -14,6 +15,14 @@ export function requestFallback<T extends { isDefault: boolean }>(choices: T[]):
   return choices.find((d) => d.isDefault) ?? choices[0]
 }
 
+/**
+ * Whether the profile is kept out of a library of this type, so its requests are steered to one it sees rather than
+ * left to Seerr (or Lidarr). Live TV's recordings don't count: requests never go there. The server decides the same way.
+ */
+export function hidesLibraryOf(libraries: Pick<Library, 'id' | 'name' | 'type'>[], type: LibraryType, hiddenLibraryIds: string[]) {
+  return libraries.some((l) => l.type === type && hiddenLibraryIds.includes(l.id) && !(type === 'TvShows' && l.name === 'Recordings'))
+}
+
 /** Whether there's anything to choose: two or more libraries of a kind. */
 export function hasRequestChoice(destinations: RequestDestination[], hiddenLibraryIds: string[]) {
   return (['tv', 'movie'] as const).some((t) => requestChoices(destinations, t, hiddenLibraryIds).length > 1)
@@ -22,6 +31,7 @@ export function hasRequestChoice(destinations: RequestDestination[], hiddenLibra
 export const requestRows = [
   {
     mediaType: 'tv',
+    libraryType: 'TvShows',
     key: 'requestShowsLibraryId',
     get label() {
       return t('New shows go to')
@@ -32,6 +42,7 @@ export const requestRows = [
   },
   {
     mediaType: 'movie',
+    libraryType: 'Movies',
     key: 'requestFilmsLibraryId',
     get label() {
       return t('New movies go to')
