@@ -92,28 +92,37 @@ public static class RequestDestinations
     }
 
     /// <summary>
-    /// Where the current profile's request for <paramref name="kind"/> goes: the library it chose, if it can still see
-    /// it and Seerr can still add to it. Null leaves it to Seerr (no choice, or the choice is Seerr's default anyway).
+    /// Where <paramref name="profileId"/>'s request for <paramref name="kind"/> goes: never a library hidden from it.
+    /// Null leaves it to Seerr (its default is one the profile sees, or Seerr can't be asked).
     /// </summary>
     public static async Task<SeerrDestination?> ForRequestAsync(SeerrClient seerr, SeerrInstance instance, IReadOnlyList<PathMapping> mappings, FlexarrDbContext db,
         string profileId, MediaKind kind, CancellationToken ct)
     {
         var chosen = await db.Profiles.AsNoTracking().Where(p => p.Id == profileId)
             .Select(p => kind == MediaKind.Movie ? p.RequestFilmsLibraryId : p.RequestShowsLibraryId).FirstOrDefaultAsync(ct);
-        if (chosen is not { } libraryId)
-        {
-            return null;
-        }
-
+        // Read for the profile itself rather than through the context's filter, which background work (a watchlist's
+        // requests) doesn't set.
+        var hidden = (await Profiles.LibraryVisibility.SeenByAsync(db, profileId, ct)).HiddenLibraryIds;
         try
         {
-            // The context's filters leave out libraries hidden from the profile, so a choice that's since been hidden is ignored.
-            var destination = (await ListAsync(seerr, instance, mappings, db.Libraries.Where(l => l.Id == libraryId), ct)).FirstOrDefault(d => d.Kind == kind);
-            return destination is { IsDefault: false } ? destination.To : null;
+            var destinations = await ListAsync(seerr, instance, mappings, db.Libraries.IgnoreQueryFilters().Where(l => !hidden.Contains(l.Id)), ct);
+            return Choose(destinations, kind, chosen);
         }
         catch (HttpRequestException)
         {
             return null; // Seerr's default, then; the request itself says whether Seerr is there.
         }
+    }
+
+    /// <summary>
+    /// Of the destinations a profile sees, where its request for <paramref name="kind"/> goes: the library it chose, if
+    /// it's still there; else Seerr's default, if it's one of them (null: Seerr adds there anyway); else the first.
+    /// Null too when it sees none, leaving it to Seerr.
+    /// </summary>
+    public static SeerrDestination? Choose(IReadOnlyList<RequestDestination> visible, MediaKind kind, Guid? chosen)
+    {
+        var ofKind = visible.Where(d => d.Kind == kind).ToList();
+        var destination = ofKind.FirstOrDefault(d => d.LibraryId == chosen) ?? ofKind.FirstOrDefault(d => d.IsDefault) ?? ofKind.FirstOrDefault();
+        return destination is { IsDefault: false } ? destination.To : null;
     }
 }
