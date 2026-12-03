@@ -32,8 +32,8 @@ import { useConfirm } from '../../hooks/useConfirm'
 import { usePreviewUrl } from '../../hooks/usePreviewUrl'
 import { freeColour, profileColours } from '../../lib/profileColours'
 import { ageLimitText, ratingSteps } from '../../lib/ratings'
-import { requestChoices, requestRows } from '../../lib/requestLibraries'
-import { RequestLibrarySelect } from './RequestLibrarySelect'
+import { hidesLibraryOf, requestChoices, requestRows } from '../../lib/requestLibraries'
+import { RequestLibraryOnly, RequestLibrarySelect } from './RequestLibrarySelect'
 import { SettingsHeader } from './shared'
 import { t, Words } from '../../i18n'
 
@@ -189,10 +189,14 @@ function ProfileForm({
     requestFilmsLibraryId: profile?.requestFilmsLibraryId ?? null,
   })
   const [autoRequest, setAutoRequest] = useState(profile?.autoRequestWatchlist ?? false)
-  // Only kinds with a choice left once the hidden libraries are taken out.
-  const requestFields = requestRows.map((r) => ({ ...r, choices: requestChoices(destinations, r.mediaType, hidden) })).filter((r) => r.choices.length > 1)
-  // Music asks only when the profile can see more than one music library Lidarr adds to.
+  // A choice where the profile sees two or more libraries of a kind. With one, its name, but only when the profile is
+  // kept out of another of that kind: that's when its requests are steered there rather than to Seerr's default.
+  const requestFields = requestRows
+    .map((r) => ({ ...r, choices: requestChoices(destinations, r.mediaType, hidden) }))
+    .filter((r) => r.choices.length > 1 || (r.choices.length === 1 && hidesLibraryOf(libraries, r.libraryType, hidden)))
+  // Music likewise, among the music libraries Lidarr adds to that the profile can see.
   const musicChoices = musicDestinations.filter((d) => !hidden.includes(d.id))
+  const musicShown = musicChoices.length > 1 || (musicChoices.length === 1 && hidesLibraryOf(libraries, 'Music', hidden))
   const [musicLibrary, setMusicLibrary] = useState(profile?.requestMusicLibraryId ?? null)
   const [picture, setPicture] = useState<File | null>()
   const preview = usePreviewUrl(picture)
@@ -425,19 +429,24 @@ function ProfileForm({
         </fieldset>
       )}
       {/* A profile with an age limit doesn't request: Seerr's titles have no ages Flexarr can check. */}
-      {(requestFields.length > 0 || musicChoices.length > 1) && maxRatingAge === null && (
+      {(requestFields.length > 0 || musicShown) && maxRatingAge === null && (
         <fieldset className="profile-section profile-libraries">
           <legend className="visually-hidden">{t('Requests')}</legend>
           <span className="setting-text">
             <strong>{profile ? t('Where {name}’s requests go', { name: profile.name }) : t('Where this profile’s requests go')}</strong>
           </span>
-          <div className="profile-library-list">
-            {requestFields.map((r) => (
-              <label key={r.key} className="profile-library">
-                <span>{r.label}</span>
-                <RequestLibrarySelect choices={r.choices} value={requestLibraries[r.key]} onChange={(id) => setRequestLibraryIds({ ...requestLibraries, [r.key]: id })} />
-              </label>
-            ))}
+          <div className="profile-library-list profile-request-list">
+            {requestFields.map((r) =>
+              r.choices.length === 1 ? (
+                <RequestLibraryOnly key={r.key} label={r.label} name={r.choices[0].name} />
+              ) : (
+                <label key={r.key} className="profile-library">
+                  <span>{r.label}</span>
+                  <RequestLibrarySelect choices={r.choices} value={requestLibraries[r.key]} onChange={(id) => setRequestLibraryIds({ ...requestLibraries, [r.key]: id })} />
+                </label>
+              ),
+            )}
+            {musicShown && musicChoices.length === 1 && <RequestLibraryOnly label={t('New music goes to')} name={musicChoices[0].name} />}
             {musicChoices.length > 1 && (
               <label className="profile-library">
                 <span>{t('New music goes to')}</span>

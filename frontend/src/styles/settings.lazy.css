@@ -1642,7 +1642,24 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 40px;
+}
+
+label.profile-library {
   cursor: pointer;
+}
+
+/* Wide enough for "New movies go to" and a library's name or picker on one line. */
+.profile-request-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 380px));
+}
+
+.profile-request-list .profile-library > span:first-child {
+  white-space: nowrap;
+}
+
+.profile-library-only {
+  color: var(--usher);
+  text-align: end;
 }
 
 .profile-form > .form-actions {

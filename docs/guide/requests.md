@@ -84,7 +84,9 @@ Flexarr sends every request to Seerr with its own API key. Seerr doesn't know wh
 
 ## Where requests go
 
-With two or more TV or movie libraries Seerr can add to, the main profile chooses which one each profile's requests land in, by editing the profile in **Settings › Profiles**: **New shows go to** and **New movies go to**. When two people have a TV library each, the shows each of them asks for go to their own. The choice applies to requests from every device. With one library of each kind there's nothing to choose.
+A request always lands in a library the profile can see. When the profile can see two or more TV or movie libraries that Seerr can add to (or music libraries Lidarr adds to), the main profile chooses which one its requests land in, by editing the profile in **Settings › Profiles**: **New shows go to**, **New movies go to** and **New music goes to**. When two people have a TV library each, the shows each of them asks for go to their own. The choice applies to requests from every device.
+
+If nothing is chosen, a request goes to the library Seerr adds to by default, as long as the profile can see it. If the profile can't see it, the request goes to the first library of that kind the profile can see. A profile that sees only its own TV library gets its shows there, with nothing to set, and its profile shows **New shows go to** with that library's name. If none of the libraries it can see is one of Sonarr's or Radarr's root folders, the request isn't sent, and Flexarr says so.
 
 ## Status and when it arrives
 

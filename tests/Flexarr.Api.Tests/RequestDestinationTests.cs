@@ -58,6 +58,131 @@ public class RequestDestinationTests(FlexarrApiFactory factory) : IClassFixture<
         Assert.False(destination.IsDefault); // that server adds to /data/anime unless told otherwise
     }
 
+    private static RequestDestination Shows(string root, bool isDefault) =>
+        new(Guid.NewGuid(), root, MediaKind.Series, new SeerrDestination(0, root), isDefault);
+
+    [Fact]
+    public void WithSeerrsDefaultHidden_ARequestGoesToTheOneLibraryTheProfileSees()
+    {
+        // Claire sees only her own shows library; Seerr's default TV library is hidden from her.
+        var claires = Shows("/data/claire-shows", isDefault: false);
+
+        Assert.Equal("/data/claire-shows", RequestDestinations.Choose([claires], MediaKind.Series, chosen: null, hidesSome: true).To?.RootFolder);
+    }
+
+    [Fact]
+    public void WithSeerrsDefaultVisible_ItsLeftToSeerr()
+    {
+        var choice = RequestDestinations.Choose([Shows("/data/tv", isDefault: true), Shows("/data/claire-shows", isDefault: false)], MediaKind.Series, chosen: null, hidesSome: true);
+
+        Assert.Equal(new RequestDestinations.Choice(null), choice);
+    }
+
+    [Fact]
+    public void AProfileThatHidesNothing_FollowsSeerrsDefault_EvenWhenItIsntALibrary()
+    {
+        // Seerr adds to a folder that isn't one of Flexarr's libraries, so nothing here is its default.
+        var choice = RequestDestinations.Choose([Shows("/data/tv", isDefault: false), Shows("/data/claire-shows", isDefault: false)], MediaKind.Series, chosen: null, hidesSome: false);
+
+        Assert.Equal(new RequestDestinations.Choice(null), choice);
+    }
+
+    [Fact]
+    public void AChoiceThatsSinceBeenHidden_FallsBackToALibraryTheProfileSees_NotSeerrsDefault()
+    {
+        var first = Shows("/data/claire-shows", isDefault: false);
+        var second = Shows("/data/kids-shows", isDefault: false);
+
+        // The chosen library isn't among those the profile sees any more.
+        Assert.Equal("/data/claire-shows", RequestDestinations.Choose([first, second], MediaKind.Series, chosen: Guid.NewGuid(), hidesSome: true).To?.RootFolder);
+    }
+
+    [Fact]
+    public void AVisibleChoice_IsKept_AndOnlyLibrariesOfTheKindCount()
+    {
+        var films = new RequestDestination(Guid.NewGuid(), "Movies", MediaKind.Movie, new SeerrDestination(1, "/data/movies"), false);
+        var second = Shows("/data/kids-shows", isDefault: false);
+
+        Assert.Equal("/data/kids-shows", RequestDestinations.Choose([films, Shows("/data/claire-shows", false), second], MediaKind.Series, second.LibraryId, hidesSome: false).To?.RootFolder);
+        Assert.Equal(new RequestDestinations.Choice(null, Nowhere: true), RequestDestinations.Choose([films], MediaKind.Series, chosen: null, hidesSome: true));
+    }
+
+    [Fact]
+    public async Task ARequest_GoesToTheProfilesOwnLibrary_WhenSeerrsDefaultIsHiddenFromIt()
+    {
+        var (profile, shared, own) = await HouseholdAsync();
+
+        var to = await ForRequestAsync(profile, Seerr.Answering(shared, own));
+
+        Assert.Equal(new SeerrDestination(0, own), to);
+    }
+
+    [Fact]
+    public async Task WhenSeerrCantSayWhereItAdds_AProfileHidingALibraryIsntSentToItsDefault()
+    {
+        var (profile, _, _) = await HouseholdAsync();
+
+        await Assert.ThrowsAsync<NotRequestableException>(() => ForRequestAsync(profile, Seerr.Failing()));
+    }
+
+    [Fact]
+    public async Task WhenNoLibraryTheProfileSeesIsARootFolder_ItsRequestIsntPlaced()
+    {
+        var (profile, shared, _) = await HouseholdAsync();
+
+        // Sonarr's only root folder is the hidden library's.
+        await Assert.ThrowsAsync<NotRequestableException>(() => ForRequestAsync(profile, Seerr.Answering(shared)));
+    }
+
+    [Fact]
+    public async Task AProfileHidingNothing_AsksSeerrNothing_AndGetsItsDefault()
+    {
+        Assert.Null(await ForRequestAsync("owner", Seerr.Failing()));
+    }
+
+    private static readonly SeerrInstance FakeSeerr = new(new Uri("http://seerr.test"), "key");
+
+    private async Task<SeerrDestination?> ForRequestAsync(string profileId, HttpMessageHandler seerr)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<FlexarrDbContext>();
+        return await RequestDestinations.ForRequestAsync(new SeerrClient(new HttpClient(seerr)), FakeSeerr, [], db, profileId, MediaKind.Series, CancellationToken.None);
+    }
+
+    /// <summary>A shared TV library (Seerr's default root folder) hidden from a new profile, and the profile's own one.</summary>
+    private async Task<(string Profile, string SharedFolder, string OwnFolder)> HouseholdAsync()
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<FlexarrDbContext>();
+        var id = Guid.NewGuid().ToString("N");
+        var shared = Library($"TV {id}", LibraryType.TvShows, $"/data/tv-{id}");
+        var own = Library($"Claire’s Shows {id}", LibraryType.TvShows, $"/data/claire-{id}");
+        var profile = new Profile { Id = Profile.NewId(), Name = $"Claire {id}", HiddenLibraryIds = [shared.Id] };
+        db.AddRange(shared, own, profile);
+        await db.SaveChangesAsync();
+        return (profile.Id, $"/data/tv-{id}", $"/data/claire-{id}");
+    }
+
+    /// <summary>Seerr with one Sonarr, adding to <c>root</c> by default, with these other root folders.</summary>
+    private sealed class Seerr(Func<string, HttpResponseMessage> answer) : HttpMessageHandler
+    {
+        public static Seerr Answering(string root, params string[] others)
+        {
+            return new Seerr(path => path.EndsWith("/service/sonarr", StringComparison.Ordinal)
+                ? Json(new[] { new { id = 0, name = "Sonarr", is4k = false, isDefault = true, activeDirectory = root } })
+                : path.EndsWith("/service/sonarr/0", StringComparison.Ordinal)
+                    ? Json(new { rootFolders = others.Prepend(root).Select(p => new { path = p }) })
+                    : new HttpResponseMessage(HttpStatusCode.NotFound));
+        }
+
+        public static Seerr Failing() => new(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
+
+        private static HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(answer(request.RequestUri!.AbsolutePath));
+    }
+
     [Fact]
     public async Task AProfilesRequestLibraries_AreSavedAndShown_AndMustBeTheRightKind()
     {
