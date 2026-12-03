@@ -58,6 +58,44 @@ public class RequestDestinationTests(FlexarrApiFactory factory) : IClassFixture<
         Assert.False(destination.IsDefault); // that server adds to /data/anime unless told otherwise
     }
 
+    private static RequestDestination Shows(string root, bool isDefault) =>
+        new(Guid.NewGuid(), root, MediaKind.Series, new SeerrDestination(0, root), isDefault);
+
+    [Fact]
+    public void WithSeerrsDefaultHidden_ARequestGoesToTheOneLibraryTheProfileSees()
+    {
+        // Claire sees only her own shows library; Seerr's default TV library is hidden from her.
+        var claires = Shows("/data/claire-shows", isDefault: false);
+
+        Assert.Equal("/data/claire-shows", RequestDestinations.Choose([claires], MediaKind.Series, chosen: null)?.RootFolder);
+    }
+
+    [Fact]
+    public void WithSeerrsDefaultVisible_ItsLeftToSeerr()
+    {
+        Assert.Null(RequestDestinations.Choose([Shows("/data/tv", isDefault: true), Shows("/data/claire-shows", isDefault: false)], MediaKind.Series, chosen: null));
+    }
+
+    [Fact]
+    public void AChoiceThatsSinceBeenHidden_FallsBackToALibraryTheProfileSees_NotSeerrsDefault()
+    {
+        var first = Shows("/data/claire-shows", isDefault: false);
+        var second = Shows("/data/kids-shows", isDefault: false);
+
+        // The chosen library isn't among those the profile sees any more.
+        Assert.Equal("/data/claire-shows", RequestDestinations.Choose([first, second], MediaKind.Series, chosen: Guid.NewGuid())?.RootFolder);
+    }
+
+    [Fact]
+    public void AVisibleChoice_IsKept_AndOnlyLibrariesOfTheKindCount()
+    {
+        var films = new RequestDestination(Guid.NewGuid(), "Movies", MediaKind.Movie, new SeerrDestination(1, "/data/movies"), false);
+        var second = Shows("/data/kids-shows", isDefault: false);
+
+        Assert.Equal("/data/kids-shows", RequestDestinations.Choose([films, Shows("/data/claire-shows", false), second], MediaKind.Series, second.LibraryId)?.RootFolder);
+        Assert.Null(RequestDestinations.Choose([films], MediaKind.Series, chosen: null));
+    }
+
     [Fact]
     public async Task AProfilesRequestLibraries_AreSavedAndShown_AndMustBeTheRightKind()
     {
