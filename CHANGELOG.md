@@ -6,8 +6,8 @@ What's changed in Flexarr, newest first. Changes not yet in a version are under 
 
 ### Requests
 
-- A request now always goes to a library the profile can see. Before, if a profile hadn't chosen where its requests go, a show or film went to Seerr's usual library even when that profile couldn't see it. Now it goes there only if the profile can see it, and otherwise to a library the profile can see, such as its own shows library.
-- When you edit a profile, **Settings › Profiles** now shows where its requests go even when it can see only one library of a kind (for example, "New shows go to Claire's Shows"). With two or more, you can still choose.
+- A request now always goes to a library the profile can see. Before, if a profile hadn't chosen where its requests go, a show or film went to Seerr's usual library even when that profile couldn't see it. Now, if the profile can't see that library, the request goes to one it can, such as its own shows library. If there's nowhere it can see to put it, the request isn't sent and you're told why.
+- When you edit a profile that can't see some of your TV or movie libraries, **Settings › Profiles** shows where its requests go, even when there's only one place (for example, "New shows go to Claire's Shows").
 
 ## 0.69.0 · 2 December 2026
 
